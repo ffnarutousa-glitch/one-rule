@@ -159,8 +159,6 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         _sph(hd, (0, 0.26, 0.34), 0.14, hair, name='bun')
         for ex in (-1, 1):
             _cyl(hd, (ex * 0.135, -0.37, -0.03), 0.1, 0.012, toon_mat('glass', (0.7, 0.85, 0.9)), (R(90), 0, 0), 'lens', verts=20)
-        _limb(hd, (-0.3, -0.25, 0.0), (0.0, -0.3, -0.45), 0.008, _m('chain', (0.85, 0.7, 0.3), dark), 'chainL')
-        _limb(hd, (0.3, -0.25, 0.0), (0.0, -0.3, -0.45), 0.008, _m('chain', (0.85, 0.7, 0.3), dark), 'chainR')
     elif who == 'stranger':  # slicked hair, side part
         _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_v', lk['hair'], dark), (1.03, 0.95, 0.68), 'hair')
     elif who == 'kid':  # raincoat hood down + bangs; holds a rabbit (hand 0)
