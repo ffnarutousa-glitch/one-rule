@@ -166,8 +166,8 @@ shots:
     face: shocked
     anim:
       walk:
-      - -5.7
-      - 2.7
+      - -5.6
+      - 2.0
       - -6.3
       - 0.65
       walk_t:
@@ -189,11 +189,11 @@ shots:
       - - 0.47
         - 0
       - - 0.6
-        - 40
-      - - 0.87
-        - 40
+        - 70
+      - - 0.85
+        - 70
       - - 0.95
-        - 0
+        - 95
     yaw: 0
   line:
     who: stranger
@@ -206,6 +206,11 @@ shots:
   props:
   - item: wet_floor
     state: standing
+  door_shake:
+  - - 0.35
+    - 0.45
+  - - 0.88
+    - 0.97
 - id: s06
   dur: 3.0
   cam:
