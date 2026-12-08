@@ -153,8 +153,8 @@ else:
     hull_outline([o for o in bpy.data.objects if o.type == 'MESH' and o.parent is not None], 0.012)
 # ---- mood: Mohsen's set_mood (rim + key per character, Aisle-9 stutter, cascade, haze). Bloom/vignette come from Mahsa's grade in post.
 c0, l0 = cam_at(0.5); cam.location = c0; cam.rotation_euler = (l0 - c0).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update()
-if hasattr(setm, 'set_mood'): setm.set_mood(shot, cam, CH, 1, N + 1, post=False)
-if hasattr(setm, 'set_rain'):
+if hasattr(setm, 'set_mood') and os.environ.get('NOMOOD') != '1': setm.set_mood(shot, cam, CH, 1, N + 1, post=False)
+if hasattr(setm, 'set_rain') and os.environ.get('NORAIN') != '1':
     try: setm.set_rain(1, N + 1)
     except Exception as e: print('rain skipped', e)
 # ---- character animation (chars.animate from King's chars v7; guarded so older chars still render)
