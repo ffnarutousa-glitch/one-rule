@@ -34,6 +34,7 @@ def build(dark=False, seed=7):
                     while yy < y + 1.1:
                         k = random.random(); m = random.choice(prod); wdt = random.uniform(0.14, 0.28)
                         if random.random() < 0.08: yy += wdt; continue
+                        wdt *= 1.6
                         if k < 0.45:
                             h = random.uniform(0.2, 0.42); box('pr', (x + side * 0.3, yy + wdt / 2, z - 0.16 + h / 2), (0.28, wdt * 0.9, h), m)
                         elif k < 0.8:

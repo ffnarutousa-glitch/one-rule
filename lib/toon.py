@@ -34,3 +34,23 @@ def outline(scene, thickness=2.6, color=(0.05, 0.04, 0.08)):
     ls.select_silhouette = True; ls.select_border = True; ls.select_crease = True
     if ls.linestyle is None: ls.linestyle = bpy.data.linestyles.new('LS')
     ls.linestyle.color = color; ls.linestyle.thickness = thickness
+
+def hull_outline(objs, thickness=0.018, color=(0.05, 0.04, 0.08)):
+    """Cheap EEVEE outline: inverted hull via Solidify (flip normals) + backface-culled dark material."""
+    m = bpy.data.materials.get('OUTLINE')
+    if m is None:
+        m = bpy.data.materials.new('OUTLINE'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+        o = nt.nodes.new('ShaderNodeOutputMaterial'); e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*color, 1)
+        nt.links.new(e.outputs[0], o.inputs[0]); m.use_backface_culling = True
+    for ob in objs:
+        if ob.type != 'MESH': continue
+        if 'OUTLINE' not in [x.name for x in ob.data.materials if x]: ob.data.materials.append(m)
+        mod = ob.modifiers.new('outline', 'SOLIDIFY'); mod.thickness = thickness; mod.offset = 1.0
+        mod.use_flip_normals = True; mod.material_offset = len(ob.data.materials) - 1; mod.use_rim = False
+def join_static(exclude_prefixes=('CHAR', 'CART')):
+    """Join all static meshes (not parented to chars/props) into one object to cut per-frame overhead."""
+    ms = [o for o in bpy.data.objects if o.type == 'MESH' and o.parent is None]
+    if len(ms) < 2: return ms[0] if ms else None
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in ms: o.select_set(True)
+    bpy.context.view_layer.objects.active = ms[0]; bpy.ops.object.join(); return bpy.context.object

@@ -1,9 +1,9 @@
 # Render one chunk of one shot from a YAML script. blender -b -P scenes/shot.py -- <yaml> <shot_id> <f0> <f1> <outdir>
-import bpy, sys, os, math, random, importlib
+import bpy, sys, os, math, random, importlib, time
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'lib'))
 import yaml
 from mathutils import Vector, Euler
-from toon import outline
+from toon import outline, hull_outline, join_static
 a = sys.argv[sys.argv.index('--') + 1:]
 ypath, sid, f0, f1, outdir = a[0], a[1], int(a[2]), int(a[3]), a[4]
 RFPS = int(os.environ.get('RFPS', 15))
@@ -91,7 +91,10 @@ def cam_at(t):
     if move == 'handheld': c += Vector((math.sin(k * 0.7) * 0.02, 0, math.sin(k * 1.1 + 1) * 0.015))
     return c, look
 roll = math.radians(13) if ang == 'dutch' else 0.0
-outline(sc, float(os.environ.get("LINE", 1.8)))
+if os.environ.get('FREESTYLE') == '1': outline(sc, float(os.environ.get("LINE", 1.8)))
+else:
+    st = join_static(); hull_outline([st] if st else [], 0.02)
+    hull_outline([o for o in bpy.data.objects if o.type == 'MESH' and o.parent is not None], 0.012)
 LAMPS = [o for o in bpy.data.objects if o.name.startswith('lampL')]
 pattern = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0]
 for i in range(f0, min(f1, N)):
@@ -106,5 +109,5 @@ for i in range(f0, min(f1, N)):
     for wobj in wheels: wobj.rotation_euler.x = i * 0.6
     sc.frame_set(1)
     sc.render.filepath = os.path.join(outdir, sid, f'f_{i:04d}.png')
-    bpy.ops.render.render(write_still=True)
+    t0 = time.time(); bpy.ops.render.render(write_still=True); print('FRAME', i, round(time.time() - t0, 1), flush=True)
 print('DONE', sid, f0, f1, N)

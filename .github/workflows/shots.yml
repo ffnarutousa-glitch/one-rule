@@ -31,7 +31,7 @@ jobs:
       - name: Render
         env: {RFPS: '${{ inputs.rfps }}', SAMPLES: '${{ inputs.samples }}'}
         run: |
-          xvfb-run -a -s "-screen 0 1920x1080x24" ./blender-4.2.3-linux-x64/blender -b -P scenes/shot.py -- ${{ inputs.script }} ${{ matrix.job.shot }} ${{ matrix.job.f0 }} ${{ matrix.job.f1 }} out 2>&1 | grep -E "DONE|Error|Traceback|chars fallback|line [0-9]" 
+          xvfb-run -a -s "-screen 0 1920x1080x24" ./blender-4.2.3-linux-x64/blender -b -P scenes/shot.py -- ${{ inputs.script }} ${{ matrix.job.shot }} ${{ matrix.job.f0 }} ${{ matrix.job.f1 }} out 2>&1 | grep -E "FRAME|DONE|Error|Traceback|chars fallback|line [0-9]" 
           ls out/${{ matrix.job.shot }} | wc -l
           test -n "$(ls out/${{ matrix.job.shot }})"
       - uses: actions/upload-artifact@v4
