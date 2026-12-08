@@ -105,7 +105,8 @@ def cam_at(t):
         hd = bpy.data.objects.get(r.name + '_head')
         hp = hd.matrix_world.translation.copy() if hd else Vector((r.location.x, r.location.y, 1.7))
         c = hp + hf * 0.12 + Vector((0, 0, 0.02))
-        look = Vector((r.location.x, r.location.y, 0.95)) + hf * 0.9
+        ph = next((o for o in bpy.data.objects if o.name.startswith('phone') and o.parent and o.parent.name.startswith(r.name)), None)
+        look = (ph.matrix_world.translation + hf * 0.9 + Vector((0, 0, 0.35))) if ph else Vector((r.location.x, r.location.y, 0.95)) + hf * 0.9
     else:
         look = P.copy()
         if tgt not in ('speaker', 'ceiling_lights'):
@@ -127,9 +128,10 @@ if kind == 'pov' and 'hero' in CH:
     if hd: _hide(hd)
 if dark and 'stranger' in CH:
     c0, _ = cam_at(0.5); sp = CH['stranger'].location; away = (Vector((sp.x, sp.y, 0)) - Vector((c0.x, c0.y, 0))).normalized()
-    bpy.ops.object.light_add(type='AREA', location=(sp.x + away.x * 1.6, sp.y + away.y * 1.6, 1.4)); rl = bpy.context.object
-    rl.data.energy = 260; rl.data.size = 1.6; rl.data.color = (0.25, 0.95, 0.9); rl.data.use_shadow = False
-    rl.rotation_euler = (-away).to_track_quat('-Z', 'Y').to_euler()
+    lp = Vector((sp.x + away.x * 1.4, sp.y + away.y * 1.4, 2.0))
+    bpy.ops.object.light_add(type='SPOT', location=lp); rl = bpy.context.object
+    rl.data.energy = 140; rl.data.spot_size = math.radians(28); rl.data.spot_blend = 0.6; rl.data.color = (0.25, 0.95, 0.9)
+    rl.rotation_euler = (Vector((sp.x, sp.y, 1.3)) - lp).to_track_quat('-Z', 'Y').to_euler()
 if os.environ.get('FREESTYLE') == '1': outline(sc, float(os.environ.get("LINE", 1.8)))
 else:
     st = join_static(); hull_outline([st] if st else [], 0.02)
