@@ -57,7 +57,7 @@ for c in shot.get('chars') or []:
     pos, yaw = SLOT.get(at, {}).get(who, ((LP[at][0].x, LP[at][0].y, 0) if at in LP else HERO_DEF, 0.0))
     if c.get('pos'): pos = tuple(c['pos'])            # explicit override from yaml: pos [x, y, 0], yaw degrees
     if c.get('yaw') is not None: yaw = math.radians(c['yaw'])
-    try: CH[who] = chm.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, math.degrees(yaw) if chm.__name__ == 'chars' else yaw, dark)
+    try: CH[who] = chm.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, math.degrees(yaw) if chm.__name__ == 'chars' else yaw, dark, **({'gaze': tuple(c['gaze'])} if c.get('gaze') else {}))
     except Exception as e: print('chars fallback', e); CH[who] = fallback_ch.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, yaw, dark)
 wheels = []; WOBBLE = None
 for p in shot.get('props') or []:

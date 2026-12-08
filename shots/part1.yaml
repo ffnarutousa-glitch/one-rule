@@ -376,6 +376,9 @@ shots:
     at: checkout
     pose: stand
     face: scared
+    gaze:
+    - 0.8
+    - 0
   line:
     who: hero
     text: Where's the suit guy?
