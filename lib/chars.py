@@ -1,4 +1,4 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.1 (animate)
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.2 (animate, loud VINCE suit)
 # animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
 #   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
@@ -18,7 +18,7 @@ SKIN = {'hero': (1.0, 0.76, 0.56), 'cashier': (0.97, 0.72, 0.6), 'stranger': (0.
 LOOK = {
     'hero':     dict(top=(0.86, 0.66, 0.16), legs=(0.22, 0.26, 0.4), shoe=(0.12, 0.12, 0.14), hat=(0.86, 0.1, 0.1), hair=None),
     'cashier':  dict(top=(0.15, 0.55, 0.55), legs=(0.3, 0.28, 0.32), shoe=(0.2, 0.15, 0.12), hat=None, hair=(0.78, 0.78, 0.8)),
-    'stranger': dict(top=(0.16, 0.17, 0.22), legs=(0.16, 0.17, 0.22), shoe=(0.06, 0.05, 0.05), hat=None, hair=(0.1, 0.07, 0.05)),
+    'stranger': dict(top=(0.1, 0.2, 0.72), legs=(0.08, 0.15, 0.55), shoe=(0.06, 0.05, 0.05), hat=None, hair=(0.1, 0.07, 0.05)),
     'kid':      dict(top=(0.95, 0.42, 0.08), legs=(0.25, 0.35, 0.65), shoe=(0.85, 0.15, 0.2), hat=None, hair=(0.12, 0.08, 0.05)),
 }
 SCALE = {'hero': 1.0, 'cashier': 0.88, 'stranger': 1.08, 'kid': 0.62}
@@ -117,7 +117,11 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     if who == 'stranger':
         _sph(up, (0, 0, 0.36), 0.3, top, (0.82, 0.62, 1.38), 'torso')
         _box(up, (0, -0.21, 0.44), (0.12, 0.02, 0.3), _m('shirt', (0.95, 0.95, 0.95), dark), name='shirt')
-        _box(up, (0, -0.225, 0.42), (0.05, 0.02, 0.26), _m('tie', (0.6, 0.06, 0.1), dark), name='tie')
+        _box(up, (0, -0.225, 0.42), (0.075, 0.02, 0.28), _m('tie', (0.9, 0.04, 0.06), dark), name='tie')
+        lap = _m('lapel', (0.06, 0.12, 0.45), dark)
+        for e in (-1, 1):   # loud electric-blue suit: dark lapels + a red pocket square
+            b = _box(up, (e * 0.09, -0.218, 0.47), (0.06, 0.02, 0.26), lap, name='lapel'); b.rotation_euler = (0, R(e * 18), 0)
+        _box(up, (0.15, -0.222, 0.47), (0.07, 0.02, 0.04), _m('psquare', (0.9, 0.04, 0.06), dark), name='psquare')
     elif who == 'cashier':
         _sph(up, (0, 0, 0.3), 0.3, top, (1.28, 0.95, 1.12), 'torso')
         _box(up, (0.1, -0.235, 0.47), (0.12, 0.02, 0.06), _m('badge', (0.95, 0.95, 0.9), dark), name='badge')
