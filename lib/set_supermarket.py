@@ -439,3 +439,24 @@ def add_haze(density=0.012, color=(0.75, 0.85, 1.0)):
     vol.inputs['Color'].default_value = (*color, 1)
     nt.links.new(vol.outputs[0], out.inputs['Volume'])
     return vol
+
+RIM_COLORS = {'normal': (0.45, 0.85, 1.0), 'flicker': (0.45, 0.85, 1.0), 'dim': (1.0, 0.7, 0.35),
+              'blackout': (0.2, 0.9, 1.0), 'red_alarm': (1.0, 0.15, 0.1)}
+
+def set_mood(shot, cam, chars=None, f0=None, f1=None, post=True):
+    """One call per shot from shot.py (after build(), characters and camera are placed).
+    shot: the yaml dict of the shot; cam: camera object; chars: {name: root_object} of characters IN this shot.
+    Adds: a coloured rim light per character (separates them from the background), Aisle-9 stutter on normal/dim
+    shots, cascade switch-off for 'flicker' shots that lead into darkness, haze on wide/blackout shots, bloom+vignette."""
+    light = shot.get('light', 'normal'); kind = (shot.get('cam') or {}).get('shot', 'medium')
+    col = RIM_COLORS.get(light, RIM_COLORS['normal'])
+    power = {'blackout': 1400.0, 'dim': 900.0}.get(light, 700.0)
+    for name, ob in (chars or {}).items():
+        if ob is None: continue
+        if light == 'blackout' and name == 'cashier': continue   # DORIS stays a shape in the dark (only her lenses catch light)
+        add_rim(ob, cam, color=col, power=power, name=f'rim_{name}')
+    if f0 is not None and f1 is not None:
+        if light in ('normal', 'dim') and f1 - f0 > 20: aisle9_flicker(f0, f1, seed=hash(shot.get('id', '')) % 997)
+        if light == 'flicker': blackout_cascade(f0 + (f1 - f0) // 3, f1)
+    if kind in ('wide', 'overhead') or light == 'blackout': add_haze(0.008 if light != 'blackout' else 0.014)
+    if post: add_post(bpy.context.scene, bloom=0.7 if light == 'blackout' else 0.5, vignette=0.45 if light == 'blackout' else 0.3)
