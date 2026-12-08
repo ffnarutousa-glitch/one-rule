@@ -150,6 +150,28 @@ if os.environ.get('FREESTYLE') == '1': outline(sc, float(os.environ.get("LINE", 
 else:
     st = join_static(); hull_outline([st] if st else [], 0.02)
     hull_outline([o for o in bpy.data.objects if o.type == 'MESH' and o.parent is not None], 0.012)
+# ---- character animation (chars.animate from King's chars v7; guarded so older chars still render)
+import json as _json
+try: MOUTH = _json.load(open(os.path.join(os.path.dirname(ypath), 'part1_mouth.json'))).get(sid, {})
+except Exception: MOUTH = {}
+ANIM = {c['who']: (c.get('anim') or {}) for c in shot.get('chars') or []}
+HOME = {w: o.location.copy() for w, o in CH.items()}
+def animate_chars(i):
+    ts = i / RFPS; u = i / max(1, N - 1)
+    for w, o in CH.items():
+        an = ANIM.get(w, {}); walk = 0.0; look = 0.0
+        wp = an.get('walk')              # [x0, y0, x1, y1] metres, optional 'walk_t': [u0, u1] fraction of shot
+        if wp:
+            u0, u1 = an.get('walk_t', [0.0, 1.0]); k = min(1.0, max(0.0, (u - u0) / max(1e-3, u1 - u0)))
+            o.location.x = wp[0] + (wp[2] - wp[0]) * k; o.location.y = wp[1] + (wp[3] - wp[1]) * k
+            dist = math.hypot(wp[2] - wp[0], wp[3] - wp[1]) * k; walk = (dist / float(an.get('stride', 1.1))) % 1.0
+            if 0 < k < 1 and an.get('face_path', True): o.rotation_euler.z = math.atan2(-(wp[2] - wp[0]), (wp[3] - wp[1])) + math.pi
+        lk = an.get('look')              # [deg0, deg1] head turn over the shot
+        if lk: look = lk[0] + (lk[1] - lk[0]) * u
+        mouth = float(MOUTH.get(w, {}).get(str(i), 0.0))
+        if hasattr(chm, 'animate'):
+            try: chm.animate(o, ts, mouth=mouth, walk=walk, look=look, state=an.get('state', 'idle'))
+            except TypeError: chm.animate(o, ts, mouth=mouth, walk=walk, look=look)
 LAMPS = [o for o in bpy.data.objects if o.name.startswith('lampL')]
 pattern = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0]
 for i in range(f0, min(f1, N)):
@@ -163,6 +185,7 @@ for i in range(f0, min(f1, N)):
         on = pattern[(i // 2) % len(pattern)]
         for l in LAMPS: l.data.energy = 420 if on else 15
         if lampm: lampm.node_tree.nodes['Emission'].inputs['Strength'].default_value = 6.0 if on else 0.1
+    animate_chars(i)
     for wobj in wheels: wobj.rotation_euler.x = i * 0.6
     if WOBBLE:   # Wet Floor sign still rocking after VINCE vanished, dying out over ~2.4 s
         k = i * 30 / RFPS; amp = math.radians(6) * max(0.0, 1 - k / 72) ** 1.5
