@@ -31,9 +31,9 @@ def cyl(name, loc, r, d, mat, rot=(0, 0, 0)):
 
 dark = mode == 'dark'
 floor = toon_mat('floor', (0.55, 0.6, 0.62) if not dark else (0.1, 0.12, 0.22), shadow=0.45 if not dark else 0.25)
-ceil = toon_mat('ceil', (0.35, 0.37, 0.4) if not dark else (0.08, 0.09, 0.15))
-shelf = toon_mat('shelf', (0.75, 0.77, 0.8) if not dark else (0.25, 0.28, 0.4))
-prod = [toon_mat(f'p{i}', c if not dark else tuple(x * 0.45 for x in c)) for i, c in enumerate([(0.9, 0.25, 0.2), (0.95, 0.75, 0.2), (0.2, 0.55, 0.9), (0.3, 0.8, 0.4), (0.95, 0.5, 0.75), (0.95, 0.95, 0.9), (0.55, 0.3, 0.8)])]
+ceil = toon_mat('ceil', (0.35, 0.37, 0.4) if not dark else (0.04, 0.045, 0.08))
+shelf = toon_mat('shelf', (0.75, 0.77, 0.8) if not dark else (0.16, 0.18, 0.3))
+prod = [toon_mat(f'p{i}', c if not dark else tuple(x * 0.3 for x in c)) for i, c in enumerate([(0.9, 0.25, 0.2), (0.95, 0.75, 0.2), (0.2, 0.55, 0.9), (0.3, 0.8, 0.4), (0.95, 0.5, 0.75), (0.95, 0.95, 0.9), (0.55, 0.3, 0.8)])]
 lamp_on = toon_mat('lamp', (1, 1, 0.95), emit=6.0)
 lamp_off = toon_mat('lampoff', (0.25, 0.25, 0.3), emit=0.3)
 fridge = toon_mat('fridge', (0.6, 0.95, 1.0), emit=2.5 if not dark else 1.2)
@@ -75,15 +75,16 @@ for i in range(8):
         l.data.energy = 260 if not dark else 40; l.data.size = 2.0; l.data.color = (0.92, 0.97, 1.0) if not dark else (0.6, 0.7, 1.0)
         l.rotation_euler = (0, 0, 0)
 bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(30))); s = bpy.context.object
-s.data.energy = 1.2 if not dark else 0.3
+s.data.energy = 1.2 if not dark else 0.0
 if dark:
     bpy.ops.object.light_add(type='POINT', location=(1.2, 3.0, 0.6)); p = bpy.context.object
     p.data.energy = 260; p.data.color = (1.0, 0.3, 0.55)
 # hero: sitting on the floor, chocolate pile
-skin = toon_mat('skin', (0.95, 0.8, 0.65)); hood = toon_mat('hood', (0.45, 0.47, 0.52)); cap = toon_mat('cap', (0.9, 0.12, 0.12))
+D = 0.5 if dark else 1.0
+skin = toon_mat('skin', tuple(c * D for c in (0.95, 0.8, 0.65))); hood = toon_mat('hood', tuple(c * D for c in (0.3, 0.55, 0.42))); cap = toon_mat('cap', tuple(c * D for c in (0.9, 0.12, 0.12)))
 eyew = toon_mat('eyew', (1, 1, 1)); eyeb = toon_mat('eyeb', (0.02, 0.02, 0.03)); pants = toon_mat('pants', (0.2, 0.25, 0.4))
 hx, hy = 0.0, 2.2
-sph('body', (hx, hy, 0.5), 0.38, hood, (1, 0.85, 1.25))
+sph('body', (hx, hy, 0.48), 0.3, hood, (1.0, 0.75, 1.35))
 sph('head', (hx, hy - 0.02, 1.15), 0.34, skin)
 sph('cap', (hx, hy + 0.02, 1.33), 0.345, cap, (1, 1, 0.72))
 cyl('capbrim', (hx, hy + 0.02, 1.3), 0.355, 0.07, cap)
@@ -92,13 +93,13 @@ for ex in (-0.12, 0.12):
     sph('pupil', (hx + ex * 0.95, hy - 0.34, 1.1), 0.05, eyeb, (1, 0.45, 1))
 sph('mouth', (hx, hy - 0.31, 0.96), 0.04, eyeb, (1.1, 0.4, 0.9))
 for ax in (-1, 1):
-    cyl('arm', (hx + ax * 0.36, hy - 0.15, 0.48), 0.09, 0.55, hood, (math.radians(70), 0, math.radians(ax * 15)))
-    cyl('leg', (hx + ax * 0.18, hy - 0.42, 0.14), 0.11, 0.6, pants, (math.radians(90), 0, math.radians(-ax * 25)))
+    cyl('arm', (hx + ax * 0.3, hy - 0.12, 0.42), 0.075, 0.5, hood, (math.radians(55), 0, math.radians(ax * 20)))
+    cyl('leg', (hx + ax * 0.15, hy - 0.3, 0.1), 0.085, 0.55, pants, (math.radians(90), 0, math.radians(-ax * 60)))
 for k in range(9):
     box('choc', (hx + random.uniform(-0.6, 0.6), hy - 0.75 + random.uniform(-0.3, 0.2), 0.02), (0.28, 0.12, 0.03), random.choice(prod), (0, 0, random.uniform(0, 3)))
 # camera
-bpy.ops.object.camera_add(location=(0.35, 0.35, 0.95), rotation=(math.radians(88), math.radians(-6), math.radians(6)))
-cam = bpy.context.object; cam.data.lens = 24; sc.camera = cam
+bpy.ops.object.camera_add(location=(0.3, -0.6, 0.85), rotation=(math.radians(87), math.radians(-5), math.radians(5)))
+cam = bpy.context.object; cam.data.lens = 30; sc.camera = cam
 outline(sc, 2.4)
 sc.render.filepath = out
 bpy.ops.render.render(write_still=True)
