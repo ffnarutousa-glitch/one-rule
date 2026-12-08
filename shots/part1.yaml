@@ -207,17 +207,17 @@ shots:
     angle: low
     move: push_in
     pos:
-    - -1.9
-    - 0.55
-    - 1.9
+    - -2.7
+    - 0.2
+    - 1.95
     pos_end:
-    - -1.8
-    - 0.8
-    - 1.85
+    - -2.5
+    - 0.5
+    - 1.9
     look:
     - -1.0
     - 3.35
-    - 1.4
+    - 1.45
   light: flicker
   chars:
   - who: cashier
