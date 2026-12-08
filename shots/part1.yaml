@@ -198,6 +198,14 @@ shots:
     at: checkout
     pose: stand
     face: calm
+    anim:
+      look:
+      - 0
+      - 25
+      state: talk
+      no_blink_after: 0.9
+      smile_at: 2.2
+      glint_at: 2.8
   line:
     who: cashier
     text: When the lights flicker… don't move.

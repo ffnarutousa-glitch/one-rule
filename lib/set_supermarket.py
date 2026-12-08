@@ -361,3 +361,81 @@ def set_wet_floor(state='standing', frame=None, wobble_frames=36):
         amp = math.radians(6) * (1 - k / wobble_frames) ** 1.5
         wf.rotation_euler = (base + amp * math.sin(k * 0.9), 0, 0.35)
         wf.keyframe_insert('rotation_euler', frame=frame + k)
+
+
+# ---------------------------------------------------------------- cinematic lighting helpers (v12)
+# Usage in shot.py (all optional, call after build()):
+#   add_rim(target_obj_or_xyz, cam_obj, color=(0.3,0.8,1.0), power=300)  # coloured edge light behind a character
+#   aisle9_flicker(f0, f1, seed=9)       # one bad tube above Aisle 9 that keeps stuttering
+#   blackout_cascade(f0, f1)             # ceiling lamps die one row at a time, front -> back, instead of all at once
+#   add_post(scene, bloom=0.6, vignette=0.35)   # compositor: soft bloom on emissives + vignette (works in EEVEE and Cycles)
+#   add_haze(density=0.012)              # light atmospheric depth at the far end of the aisles (cheap world volume)
+
+def add_rim(target, cam, color=(0.3, 0.8, 1.0), power=900.0, height=1.5, dist=1.2, name=None):
+    tgt = Vector(target.matrix_world.translation) if hasattr(target, 'matrix_world') else Vector(target)
+    cpos = Vector(cam.matrix_world.translation)
+    away = (tgt - cpos); away.z = 0
+    away = away.normalized() if away.length > 1e-6 else Vector((0, 1, 0))
+    pos = tgt + away * dist + Vector((0, 0, height))
+    ld = bpy.data.lights.new(name or 'rim', 'SPOT'); ld.energy = power; ld.color = color
+    ld.spot_size = math.radians(55); ld.spot_blend = 0.6; ld.shadow_soft_size = 0.2
+    lo = bpy.data.objects.new(ld.name, ld); bpy.context.scene.collection.objects.link(lo); lo.location = pos
+    d = (tgt + Vector((0, 0, 1.2))) - pos
+    lo.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    return lo
+
+def aisle9_flicker(f0, f1, seed=9):
+    """The lamp row over Aisle 9 (x=2) stutters: short random off/dim blips; other lamps untouched."""
+    rng = random.Random(seed)
+    lamps = [L for L in _STATE.get('lamps', []) if abs(L.location.x - AISLE_X['aisle3']) < 0.1 and 4.0 < L.location.y < 10.0]
+    f = f0
+    while f < f1:
+        on = rng.random() > 0.35
+        for L in lamps:
+            L.data.energy = LIGHTS['normal'][0] * (1.0 if on else rng.choice((0.0, 0.15)))
+            L.data.keyframe_insert('energy', frame=f)
+        f += rng.choice((2, 3, 4, 7, 12))
+    for L in lamps:
+        L.data.energy = LIGHTS['normal'][0]; L.data.keyframe_insert('energy', frame=f1)
+        for fc in (L.data.animation_data.action.fcurves if L.data.animation_data else []):
+            for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+
+def blackout_cascade(f0, f1):
+    """Ceiling lamps switch off row by row from the entrance to the back wall (click... click... click),
+    ending in the full 'blackout' state at f1."""
+    lamps = sorted(_STATE.get('lamps', []), key=lambda L: L.location.y)
+    rows = sorted({round(L.location.y, 1) for L in lamps})
+    step = max(1, (f1 - f0) // max(1, len(rows)))
+    for L in lamps:
+        L.data.keyframe_insert('energy', frame=f0)
+    for i, y in enumerate(rows):
+        for L in lamps:
+            if round(L.location.y, 1) == y:
+                L.data.energy = 0.0; L.data.keyframe_insert('energy', frame=f0 + (i + 1) * step)
+                for fc in L.data.animation_data.action.fcurves:
+                    for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
+    set_light_state('blackout', f1)
+
+def add_post(scene, bloom=0.6, vignette=0.35):
+    scene.use_nodes = True; nt = scene.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    rl = nt.nodes.new('CompositorNodeRLayers'); comp = nt.nodes.new('CompositorNodeComposite')
+    glare = nt.nodes.new('CompositorNodeGlare'); glare.glare_type = 'FOG_GLOW'; glare.quality = 'MEDIUM'
+    glare.threshold = 0.9; glare.size = 7; glare.mix = -1.0 + bloom   # -1 = no glare, 0 = 50/50
+    mask = nt.nodes.new('CompositorNodeEllipseMask'); mask.width = 0.95; mask.height = 0.95
+    blur = nt.nodes.new('CompositorNodeBlur'); blur.size_x = 200; blur.size_y = 200; blur.use_relative = False
+    mix = nt.nodes.new('CompositorNodeMixRGB'); mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = vignette
+    inv = nt.nodes.new('CompositorNodeInvert'); inv.invert_rgb = True
+    nt.links.new(rl.outputs['Image'], glare.inputs['Image'])
+    nt.links.new(mask.outputs['Mask'], blur.inputs['Image'])
+    nt.links.new(glare.outputs['Image'], mix.inputs[1]); nt.links.new(blur.outputs['Image'], mix.inputs[2])
+    nt.links.new(mix.outputs['Image'], comp.inputs['Image'])
+    return nt
+
+def add_haze(density=0.012, color=(0.75, 0.85, 1.0)):
+    w = bpy.context.scene.world; w.use_nodes = True; nt = w.node_tree
+    out = [n for n in nt.nodes if n.type == 'OUTPUT_WORLD'][0]
+    vol = nt.nodes.new('ShaderNodeVolumePrincipled'); vol.inputs['Density'].default_value = density
+    vol.inputs['Color'].default_value = (*color, 1)
+    nt.links.new(vol.outputs[0], out.inputs['Volume'])
+    return vol
