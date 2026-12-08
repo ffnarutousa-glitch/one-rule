@@ -106,7 +106,7 @@ def cam_at(t):
         hp = hd.matrix_world.translation.copy() if hd else Vector((r.location.x, r.location.y, 1.7))
         c = hp + hf * 0.12 + Vector((0, 0, 0.02))
         ph = next((o for o in bpy.data.objects if o.name.startswith('phone') and o.parent and o.parent.name.startswith(r.name)), None)
-        look = (ph.matrix_world.translation + hf * 0.35 + Vector((0, 0, 0.12))) if ph else Vector((r.location.x, r.location.y, 0.95)) + hf * 0.9
+        look = hp + hf * 3.0 + Vector((0, 0, -0.55))   # level-ish view down the aisle; the phone + hands are a 2D overlay in post
     else:
         look = P.copy()
         if tgt not in ('speaker', 'ceiling_lights'):
@@ -121,7 +121,7 @@ def cam_at(t):
 roll = math.radians(13) if ang == 'dutch' else 0.0
 bpy.context.view_layer.update()
 if kind == 'pov' and 'hero' in CH:
-    hd = bpy.data.objects.get(CH['hero'].name + '_head')
+    hd = CH['hero']   # hide the whole body: POV = RED's eyes, phone drawn in post
     def _hide(o):
         o.hide_render = True
         for ch in o.children: _hide(ch)
