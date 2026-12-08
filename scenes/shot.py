@@ -25,14 +25,14 @@ if MOHSEN:
     info = setm.build(dark=dark); lampm = None
     locs = {k: bpy.data.objects[k] for k in setm.LOCS if k in bpy.data.objects}
     SLOT = {
-        'checkout': {'cashier': ((-1.0, 3.35, 0), 0.0), 'hero': ((-1.35, 1.7, 0), math.pi), 'stranger': ((0.15, 1.95, 0), math.pi * 0.85)},
+        'checkout': {'cashier': ((-1.0, 3.35, 0), 0.0), 'hero': ((-1.35, 1.7, 0), math.pi), 'stranger': ((0.1, 2.0, 0), math.pi * 0.72)},
         'entrance': {'stranger': ((-6.5, 1.4, 0), math.pi), 'hero': ((-5.6, 1.8, 0), math.pi)},
         'aisle2': {'stranger': ((-2.0, 6.8, 0), math.pi), 'hero': ((-2.0, 4.6, 0), 0.0)},
         'aisle3': {'hero': ((2.0, 6.0, 0), 0.0), 'stranger': ((2.0, 9.0, 0), math.pi)},
     }
     CART = {'checkout': (0.9, 2.3, 0), 'entrance': (-5.2, 2.2, 0)}
     TGT = {'aisle3': ((2.0, 7.0, 1.3), (0, -1, 0)), 'aisle1': ((-6.0, 7.0, 1.3), (0, -1, 0)), 'aisle2': ((-2.0, 7.0, 1.3), (0, -1, 0)),
-           'checkout': ((-1.0, 2.6, 1.35), (0.85, -0.5, 0)), 'door': ((-6.5, 0.1, 1.3), (0.15, 1, 0)), 'entrance': ((-6.5, 0.9, 1.3), (0.15, 1, 0)),
+           'checkout': ((-0.6, 2.6, 1.35), (1.0, 0.5, 0)), 'door': ((-6.5, 0.1, 1.3), (0.15, 1, 0)), 'entrance': ((-6.5, 0.9, 1.3), (0.15, 1, 0)),
            'fridge': ((-2.0, 13.4, 1.2), (0, -1, 0)), 'freezer': ((8.0, 13.6, 1.2), (0, -1, 0)), 'speaker': ((0.0, 7.5, 3.85), (0.0, -1, -1.2)),
            'ceiling_lights': ((2.0, 7.0, 3.95), (0, -1, -1.4))}
     HERO_DEF = (-1.35, 1.7, 0)
@@ -91,17 +91,17 @@ side = Vector((-F.y, F.x, 0)).normalized() if F.length else Vector((1, 0, 0))
 random.seed(hash(sid) % 1000)
 N = max(1, round(shot['dur'] * RFPS))
 def cam_at(t):
-    d = DIST
-    if move == 'push_in': d = DIST * (1.3 - 0.4 * t)
-    if move == 'pull_out': d = DIST * (0.9 + 0.4 * t)
+    d = DIST if not (MOHSEN and tgt == 'checkout') else min(DIST, 4.2)
+    if move == 'push_in': d = d * (1.3 - 0.4 * t)
+    if move == 'pull_out': d = d * (0.9 + 0.4 * t)
     Ff = F.copy()
     if move in ('pan_left', 'pan_right'):
         a = math.radians((-12 if move == 'pan_left' else 12) * (t - 0.5)); Ff = Vector((F.x * math.cos(a) - F.y * math.sin(a), F.x * math.sin(a) + F.y * math.cos(a), F.z))
     c = P + Ff * d + side * (0.12 * d)
     if kind == 'pov' and 'hero' in CH:
         r = CH['hero']; yaw = r.rotation_euler.z; hf = Vector((math.sin(yaw), -math.cos(yaw), 0))
-        c = Vector((r.location.x, r.location.y, 1.75)) - hf * 0.35 + Vector((-hf.y, hf.x, 0)) * 0.25
-        look = Vector((r.location.x, r.location.y, 1.4)) + hf * 0.5
+        c = Vector((r.location.x, r.location.y, 2.05)) - hf * 0.75 + Vector((-hf.y, hf.x, 0)) * 0.4
+        look = Vector((r.location.x, r.location.y, 1.25)) + hf * 0.55
     else:
         look = P.copy()
         if tgt not in ('speaker', 'ceiling_lights'):
