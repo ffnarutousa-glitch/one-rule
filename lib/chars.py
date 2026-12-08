@@ -72,16 +72,19 @@ POSES = {
     'phone':     dict(hip=0.62, lean=8,  turn=0,   arms=[(-0.32, -0.02, 0.62), (0.08, -0.32, 0.98)],  legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
     'sit':       dict(hip=0.12, lean=5,  turn=0,   arms=[(-0.3, -0.25, 0.22), (0.3, -0.25, 0.22)],    legs=[(-0.13, -0.55, 0.06), (0.13, -0.55, 0.06)]),
 }
-FACES = {  # pupil radius, eye openness, mouth (w, h)
-    'neutral': (0.062, 1.0, (0.9, 0.35)),
-    'scared':  (0.048, 1.15, (0.7, 0.9)),
-    'shocked': (0.036, 1.3, (0.9, 1.5)),
+FACES = {  # pupil r, eye openness, mouth (w, h), brow (inner lift, outer lift, tilt deg), lid (0 open .. 0.6 half-closed)
+    'neutral': (0.062, 1.0,  (0.9, 0.35), (0.0, 0.0, 0),    0.0),
+    'scared':  (0.048, 1.15, (0.7, 0.9),  (0.06, -0.01, 18), 0.0),
+    'shocked': (0.036, 1.3,  (0.9, 1.5),  (0.09, 0.07, 6),   0.0),
+    'calm':    (0.058, 0.95, (0.8, 0.22), (-0.01, 0.02, -6), 0.45),   # DORIS: too calm, half-lidded
+    'smug':    (0.062, 1.0,  (1.1, 0.25), (-0.03, 0.03, -14), 0.2),   # VINCE: arrogant
+    'happy':   (0.062, 1.0,  (1.1, 0.5),  (0.02, 0.02, 0),   0.0),
 }
 
 def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=False, name=None):
     who = {'doris': 'cashier', 'vince': 'stranger', 'pip': 'kid', 'red': 'hero'}.get(who.lower(), who.lower())
     lk, P = LOOK[who], POSES.get(pose, POSES['stand'])
-    pr, open_, mouth = FACES.get(face, FACES['neutral'])
+    pr, open_, mouth, brow, lid = FACES.get(face, FACES['neutral'])
     s = SCALE[who]
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=_resolve(loc))
     root = bpy.context.object; root.name = name or f'char_{who}'
@@ -132,6 +135,19 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         _sph(hd, (ex * 0.12 + pr * 0.4, -0.37, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
     mw, mh = mouth
     _sph(hd, (0, -0.33, -0.18), 0.045, black, (mw, 0.4, mh), 'mouth')
+    if mh >= 0.8:  # open mouth gets a tongue so it reads as a mouth, not a hole
+        _sph(hd, (0, -0.335, -0.18 - 0.03 * mh), 0.03, toon_mat('tongue', (0.85, 0.3, 0.35)), (mw * 0.9, 0.3, 0.5), 'tongue')
+    # eyebrows: thick dark capsules; expression = lift + tilt (inner end up = worried)
+    bcol = _m(f'{who}_brow', (lk['hair'] or (0.25, 0.15, 0.08)) if who != 'cashier' else (0.55, 0.55, 0.58), dark)
+    bi, bo, bt = brow
+    for ex in (-1, 1):
+        z = 0.15 * open_ + (bi + bo) / 2
+        b = _sph(hd, (ex * 0.14, -0.31, z), 0.06, bcol, (1.25, 0.35, 0.32), 'brow')
+        b.rotation_euler = (0, R(-ex * bt), 0)
+    if lid > 0:  # skin-coloured upper eyelids for half-closed eyes
+        for ex in (-1, 1):
+            h = 0.12 * 1.1 * open_
+            _sph(hd, (ex * 0.135, -0.295, -0.03 + 2 * h * (1 - lid)), 0.122, skin, (1.04, 0.54, 1.1 * open_), 'lid')
     if who == 'hero':  # red beanie with fold + little top nub
         _sph(hd, (0, 0.06, 0.2), 0.365, _m('hat', lk['hat'], dark), (1, 1, 0.72), 'hat')
         bpy.ops.mesh.primitive_torus_add(location=(0, 0.05, 0.16), major_radius=0.33, minor_radius=0.05, major_segments=32, minor_segments=8)
