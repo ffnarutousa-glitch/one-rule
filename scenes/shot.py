@@ -133,6 +133,9 @@ def cam_at(t):
     if cam_d.get('pos'): c = Vector(cam_d['pos']) + (Vector(cam_d['pos_end']) - Vector(cam_d['pos'])) * t if cam_d.get('pos_end') else Vector(cam_d['pos'])
     if cam_d.get('look'): look = Vector(cam_d['look'])
     return c, look
+# rain costs ~10x render time: remove it (before static meshes are joined) unless the shot asks for rain: true
+if os.environ.get('NORAIN') == '1' or not shot.get('rain', False):
+    for _o in [o for o in bpy.data.objects if o.name.startswith('rain')]: bpy.data.objects.remove(_o, do_unlink=True)
 roll = math.radians(13) if ang == 'dutch' else 0.0
 bpy.context.view_layer.update()
 if kind == 'pov' and 'hero' in CH:
@@ -154,9 +157,6 @@ else:
 # ---- mood: Mohsen's set_mood (rim + key per character, Aisle-9 stutter, cascade, haze). Bloom/vignette come from Mahsa's grade in post.
 c0, l0 = cam_at(0.5); cam.location = c0; cam.rotation_euler = (l0 - c0).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update()
 if hasattr(setm, 'set_mood') and os.environ.get('NOMOOD') != '1': setm.set_mood(shot, cam, CH, 1, N + 1, post=False)
-if os.environ.get('NORAIN') == '1' or not shot.get('rain', False):   # rain costs ~10x render time; only shots that ask for it
-    for _o in bpy.data.objects:
-        if _o.name.startswith('rain'): _o.hide_render = True
 if hasattr(setm, 'set_rain') and os.environ.get('NORAIN') != '1' and shot.get('rain', False):
     try: setm.set_rain(1, N + 1)
     except Exception as e: print('rain skipped', e)
