@@ -12,7 +12,7 @@ from toon import toon_mat
 R = math.radians
 
 # ---------- palette (lit colours; dark mode multiplies by DK) ----------
-SKIN = {'hero': (1.0, 0.76, 0.56), 'cashier': (1.0, 0.8, 0.74), 'stranger': (0.84, 0.6, 0.44), 'kid': (0.66, 0.44, 0.3)}
+SKIN = {'hero': (1.0, 0.76, 0.56), 'cashier': (0.97, 0.72, 0.6), 'stranger': (0.84, 0.6, 0.44), 'kid': (0.66, 0.44, 0.3)}
 LOOK = {
     'hero':     dict(top=(0.86, 0.66, 0.16), legs=(0.22, 0.26, 0.4), shoe=(0.12, 0.12, 0.14), hat=(0.86, 0.1, 0.1), hair=None),
     'cashier':  dict(top=(0.15, 0.55, 0.55), legs=(0.3, 0.28, 0.32), shoe=(0.2, 0.15, 0.12), hat=None, hair=(0.78, 0.78, 0.8)),
