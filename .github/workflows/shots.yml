@@ -7,6 +7,7 @@ on:
       rfps: {default: '15'}
       chunk: {default: '30'}
       samples: {default: '4'}
+      maxf: {description: 'cap frames per shot (0=all)', default: '0'}
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -14,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: p
-        run: echo "m=$(python3 tools/plan.py ${{ inputs.script }} ${{ inputs.rfps }} ${{ inputs.chunk }} '${{ inputs.only }}')" >> $GITHUB_OUTPUT
+        run: echo "m=$(python3 tools/plan.py ${{ inputs.script }} ${{ inputs.rfps }} ${{ inputs.chunk }} '${{ inputs.only }}' ${{ inputs.maxf }})" >> $GITHUB_OUTPUT
   render:
     needs: plan
     runs-on: ubuntu-latest
