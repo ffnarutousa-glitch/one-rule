@@ -54,6 +54,18 @@ shots:
     target: checkout
     angle: eye
     move: pan_right
+    pos:
+    - 1.2
+    - 0.9
+    - 1.65
+    pos_end:
+    - 1.0
+    - 1.1
+    - 1.62
+    look:
+    - -0.6
+    - 3.0
+    - 1.45
   light: normal
   chars:
   - who: stranger
