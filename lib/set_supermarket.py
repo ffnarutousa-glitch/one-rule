@@ -274,7 +274,7 @@ def build(dark=False, seed=9, products=True):
         w = list(wg.emit(props, f'cart_wheel{i}_').values())[0]; w.parent = cart; w.location = (dx, dy, 0.07)
     # --- wet-floor sign right under the AISLE 9 sign (separate object so it can fall: set_wet_floor) ---
     wf = bpy.data.objects.new('wet_floor', None); props.objects.link(wf)
-    wf.location = (AISLE_X['aisle3'], SHELF_Y0 + 0.5, 0.0)
+    wf.location = (AISLE_X['aisle3'] + 0.6, SHELF_Y0 + 0.5, 0.0)   # side of the aisle, still under the AISLE 9 sign
     wg = Geo()
     wg.box('wet_yellow', wet, (0, -0.12, 0.42), (0.42, 0.03, 0.88), rx=-0.28)
     wg.box('wet_yellow', wet, (0, 0.12, 0.42), (0.42, 0.03, 0.88), rx=0.28)
@@ -305,7 +305,7 @@ def build(dark=False, seed=9, products=True):
 
 # 3 AM fluorescent: slightly cold and green. Blackout = dark but readable: fridges, EXIT and the street light keep silhouettes.
 LIGHTS = {  # area lamp W, lamp colour, panel emission, night fill W, sun, (fridge glow W, exit W, street W)
-    'normal': (160, (0.86, 1.0, 0.9), 6.0, 0, 1.0, (60, 15, 150)),
+    'normal': (100, (0.86, 1.0, 0.9), 6.0, 0, 0.45, (60, 15, 150)),   # fill cut ~40% so key/rim/shadows read
     'dim': (45, (0.95, 0.9, 0.7), 1.5, 25, 0.25, (160, 60, 250)),
     'blackout': (0, (1, 1, 1), 0.0, 20, 0.0, (380, 160, 420)),
     'red_alarm': (120, (1.0, 0.12, 0.1), 0.8, 0, 0.0, (60, 30, 150)),
@@ -440,6 +440,20 @@ def add_haze(density=0.012, color=(0.75, 0.85, 1.0)):
     nt.links.new(vol.outputs[0], out.inputs['Volume'])
     return vol
 
+def add_key(target, cam, power=500.0, color=(1.0, 0.93, 0.82), side=1, name=None):
+    """Warm directional key from camera-left/above (45 deg): gives faces a lit side and a shadow side."""
+    tgt = Vector(target.matrix_world.translation) if hasattr(target, 'matrix_world') else Vector(target)
+    cpos = Vector(cam.matrix_world.translation)
+    to_cam = cpos - tgt; to_cam.z = 0
+    to_cam = to_cam.normalized() if to_cam.length > 1e-6 else Vector((0, -1, 0))
+    left = Vector((-to_cam.y, to_cam.x, 0)) * side
+    pos = tgt + (to_cam + left).normalized() * 2.2 + Vector((0, 0, 2.6))
+    ld = bpy.data.lights.new(name or 'key', 'SPOT'); ld.energy = power; ld.color = color
+    ld.spot_size = math.radians(60); ld.spot_blend = 0.8; ld.shadow_soft_size = 0.15
+    lo = bpy.data.objects.new(ld.name, ld); bpy.context.scene.collection.objects.link(lo); lo.location = pos
+    lo.rotation_euler = ((tgt + Vector((0, 0, 1.3))) - pos).to_track_quat('-Z', 'Y').to_euler()
+    return lo
+
 RIM_COLORS = {'normal': (0.45, 0.85, 1.0), 'flicker': (0.45, 0.85, 1.0), 'dim': (1.0, 0.7, 0.35),
               'blackout': (0.2, 0.9, 1.0), 'red_alarm': (1.0, 0.15, 0.1)}
 
@@ -450,13 +464,14 @@ def set_mood(shot, cam, chars=None, f0=None, f1=None, post=True):
     shots, cascade switch-off for 'flicker' shots that lead into darkness, haze on wide/blackout shots, bloom+vignette."""
     light = shot.get('light', 'normal'); kind = (shot.get('cam') or {}).get('shot', 'medium')
     col = RIM_COLORS.get(light, RIM_COLORS['normal'])
-    power = {'blackout': 1400.0, 'dim': 900.0}.get(light, 700.0)
+    power = {'blackout': 1800.0, 'dim': 1500.0}.get(light, 2000.0)
     for name, ob in (chars or {}).items():
         if ob is None: continue
         if light == 'blackout' and name == 'cashier': continue   # DORIS stays a shape in the dark (only her lenses catch light)
         add_rim(ob, cam, color=col, power=power, name=f'rim_{name}')
+        if light in ('normal', 'dim', 'flicker'): add_key(ob, cam, name=f'key_{name}')
     if f0 is not None and f1 is not None:
         if light in ('normal', 'dim') and f1 - f0 > 20: aisle9_flicker(f0, f1, seed=hash(shot.get('id', '')) % 997)
         if light == 'flicker': blackout_cascade(f0 + (f1 - f0) // 3, f1)
-    if kind in ('wide', 'overhead') or light == 'blackout': add_haze(0.008 if light != 'blackout' else 0.014)
+    if kind in ('wide', 'overhead') or light == 'blackout': add_haze(0.02 if light != 'blackout' else 0.03)
     if post: add_post(bpy.context.scene, bloom=0.7 if light == 'blackout' else 0.5, vignette=0.45 if light == 'blackout' else 0.3)
