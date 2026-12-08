@@ -1,4 +1,4 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.6 (VINCE back details; animate: push/push_talk, torso shares big head turns, loud VINCE suit)
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.7 (push_talk lowers the near arm; VINCE back details; animate: push/push_talk, torso shares big head turns, loud VINCE suit)
 # animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
 #   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
@@ -275,6 +275,8 @@ def animate(root, t, mouth=0.0, walk=0.0, look=0.0, state='idle'):
         if not j: continue
         if push:  # -X = hand forward (-Y); hands meet a little toward the middle
             j.rotation_euler.x = -R(78) - R(14) * shove
+            # push_talk: the arm on the side he looks toward (camera side) drops ~10 cm on the bar so the tie reads
+            if state == 'push_talk' and abs(look) > 20 and (i == 1) == (look > 0): j.rotation_euler.x += R(11)
             j.rotation_euler.z = (R(8) if i == 0 else -R(8))
         else:
             j.rotation_euler.z = 0.0
