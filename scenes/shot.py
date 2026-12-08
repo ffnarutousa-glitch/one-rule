@@ -80,6 +80,7 @@ DIST = {'wide': 6.5, 'medium': 3.0, 'close': 1.6, 'xclose': 0.85, 'pov': 0.55, '
 def subject():
     if tgt in CH:
         r = CH[tgt]; yaw = r.rotation_euler.z; F = Vector((math.sin(yaw), -math.cos(yaw), 0))
+        if any(c.get('who') == tgt and c.get('pose') == 'look_back' for c in shot.get('chars') or []): F = -F
         return Vector((r.location.x, r.location.y, 1.55)), F
     if tgt == 'hero' and 'hero' not in CH: return Vector((HERO_DEF[0], HERO_DEF[1], 1.55)), Vector((0, 1, 0))
     p, f = TGT.get(tgt, TGT['aisle3']); return Vector(p), Vector(f).normalized()
