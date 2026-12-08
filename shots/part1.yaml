@@ -161,6 +161,42 @@ shots:
     - -6.4
     - 0.5
     - 1.3
+    path:
+    - - 0
+      - - -4.1
+        - 3.7
+        - 1.8
+      - - -6.0
+        - 1.2
+        - 1.2
+    - - 0.4
+      - - -4.7
+        - 2.6
+        - 1.6
+      - - -6.4
+        - 0.5
+        - 1.3
+    - - 0.6
+      - - -3.9
+        - 0.95
+        - 1.6
+      - - -6.3
+        - 0.7
+        - 1.5
+    - - 0.86
+      - - -3.9
+        - 0.95
+        - 1.6
+      - - -6.3
+        - 0.7
+        - 1.5
+    - - 1
+      - - -4.6
+        - 2.0
+        - 1.6
+      - - -6.4
+        - 0.5
+        - 1.3
   light: normal
   chars:
   - who: stranger
@@ -204,11 +240,11 @@ shots:
   sfx:
   - kick
   - door_jam
-  sfx_cues:  # Sina: dry lock clack + door rattle on each shove (u = fraction of shot; abs ~13.1s, 14.7s), no reverb
+  sfx_cues:
   - u: 0.38
     sfx: lock_clack
     note: dry, short, no reverb; door does NOT open
-  - u: 0.90
+  - u: 0.9
     sfx: lock_clack
     note: second shove, slightly louder + glass rattle
   hud:
