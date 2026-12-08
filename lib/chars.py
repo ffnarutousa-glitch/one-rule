@@ -69,7 +69,7 @@ POSES = {
     'crouch':    dict(hip=0.36, lean=25, turn=0,   arms=[(-0.25, -0.3, 0.42), (0.25, -0.3, 0.42)],    legs=[(-0.16, -0.25, 0.0), (0.16, -0.25, 0.0)]),
     'hide':      dict(hip=0.3,  lean=35, turn=-30, arms=[(-0.12, -0.25, 0.78), (0.12, -0.25, 0.78)],  legs=[(-0.18, -0.22, 0.0), (0.18, -0.22, 0.0)]),
     'run':       dict(hip=0.6,  lean=18, turn=0,   arms=[(-0.3, -0.35, 0.85), (0.3, 0.3, 0.55)],      legs=[(-0.11, -0.35, 0.12), (0.11, 0.3, 0.05)]),
-    'look_back': dict(hip=0.62, lean=0,  turn=150, arms=[(-0.32, 0.0, 0.62), (0.3, -0.1, 0.66)],      legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
+    'look_back': dict(hip=0.62, lean=0,  turn=75, arms=[(-0.32, 0.0, 0.62), (0.3, -0.1, 0.66)],      legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
     'phone':     dict(hip=0.62, lean=8,  turn=0,   arms=[(-0.32, -0.02, 0.62), (0.08, -0.32, 0.98)],  legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
     'stock':     dict(hip=0.62, lean=6,  turn=-25, arms=[(-0.3, -0.12, 0.66), (0.24, -0.45, 1.12)],  legs=[(-0.12, 0.02, 0.0), (0.12, -0.06, 0.0)]),
     'phone2':    dict(hip=0.62, lean=10, turn=0,   arms=[(-0.07, -0.36, 0.92), (0.07, -0.36, 0.92)],  legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
@@ -84,7 +84,8 @@ FACES = {  # pupil r, eye openness, mouth (w, h), brow (inner lift, outer lift, 
     'happy':   (0.062, 1.0,  (1.1, 0.5),  (0.02, 0.02, 0),   0.0),
 }
 
-def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=False, name=None, glasses=True):
+def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=False, name=None, glasses=True, gaze=(0, 0)):
+    # gaze: (x, z) in -1..1, where the pupils look (x>0 = character's left/screen right when facing camera, z>0 = up)
     who = {'doris': 'cashier', 'vince': 'stranger', 'pip': 'kid', 'red': 'hero'}.get(who.lower(), who.lower())
     lk, P = LOOK[who], POSES.get(pose, POSES['stand'])
     pr, open_, mouth, brow, lid = FACES.get(face, FACES['neutral'])
@@ -148,8 +149,9 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     _sph(hd, (0, 0, 0), 0.36, skin, name='head')
     for ex in (-1, 1):
         e = _sph(hd, (ex * 0.132, -0.28, -0.025), 0.115, white, (0.92, 0.5, 1.05 * open_), 'eye'); e.rotation_euler = (0, 0, R(ex * 22))  # follow head curve: no 'eyes on stalks' in profile
-        _sph(hd, (ex * 0.12, -0.342, -0.045), pr, black, (1, 0.5, 1), 'pupil')
-        _sph(hd, (ex * 0.12 + pr * 0.4, -0.36, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
+        gx, gz = gaze[0] * 0.045, gaze[1] * 0.04
+        _sph(hd, (ex * 0.12 + gx, -0.342 + abs(gx) * 0.3, -0.045 + gz), pr, black, (1, 0.5, 1), 'pupil')
+        _sph(hd, (ex * 0.12 + gx + pr * 0.4, -0.36 + abs(gx) * 0.3, -0.045 + gz + pr * 0.45), pr * 0.32, shine, name='shine')
     mw, mh = mouth
     _sph(hd, (0, -0.33, -0.18), 0.045, black, (mw, 0.4, mh), 'mouth')
     if mh >= 0.8:  # open mouth gets a tongue so it reads as a mouth, not a hole
