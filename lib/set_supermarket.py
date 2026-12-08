@@ -39,6 +39,10 @@ class Geo:
         rot = Matrix.Identity(4) if axis == 'Z' else Matrix.Rotation(math.pi / 2, 4, 'Y' if axis == 'X' else 'X')
         M = Matrix.Translation(center) @ rot
         bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r, depth=h, matrix=M)
+    def cone(self, mname, mat, center, r1, r2, h, rx=0.0, segs=16):
+        bm = self._bm(mname, mat)
+        M = Matrix.Translation(center) @ Matrix.Rotation(rx, 4, 'X')
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r1, radius2=r2, depth=h, matrix=M)
     def emit(self, coll, prefix):
         out = {}
         for mname, bm in self.b.items():
@@ -82,14 +86,34 @@ def build(dark=False, seed=9, products=True):
         g.box('trim', trim, c, s)
     g.box('wall', wall, (0, 0, 0.3), (STORE_W, 0.2, 0.6)); g.box('wall', wall, (0, 0, CEIL - 0.5), (STORE_W, 0.2, 1.0))
     g.box('ceiling', T('ceiling', (0.5, 0.52, 0.56)), (0, STORE_D / 2, CEIL + 0.05), (STORE_W, STORE_D, 0.1))
-    night_glass = E('night_glass', (0.03, 0.06, 0.16), 0.6)
+    night_glass = E('night_glass', (0.05, 0.1, 0.24), 0.9)
+    shine = E('glass_shine', (0.55, 0.7, 0.95), 1.2 if not dark else 0.5)   # diagonal reflection streaks: reads as GLASS, not a wall
+    decal = T('decal_white', (0.95, 0.95, 0.95))
     g.box('glass', night_glass, (0, 0.02, 0.6 + (CEIL - 1.6) / 2), (STORE_W, 0.05, CEIL - 1.6))
     metal = T('frame_dark', (0.24, 0.25, 0.36))
-    for x in range(-10, 11, 3): g.box('frame', metal, (x, 0, CEIL / 2), (0.12, 0.25, CEIL))
+    for x in range(-10, 11, 3):
+        if -8.0 < x < -5.0: continue   # no mullion through the entrance doors
+        g.box('frame', metal, (x, 0, CEIL / 2), (0.12, 0.25, CEIL))
     g.box('frame', metal, (-7.8, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-5.2, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-6.5, 0, 2.55), (2.75, 0.3, 0.2))
     g.box('glass', night_glass, (-7.1, -0.05, 1.2), (1.15, 0.06, 2.3)); g.box('glass', night_glass, (-5.9, -0.05, 1.2), (1.15, 0.06, 2.3))
+    # reflection streaks on doors and front windows (inside face, y>0 side)
+    door_glass = E('door_glass', (0.12, 0.2, 0.38), 1.0)
+    for cx0 in (-7.1, -5.9): g.box('door_glass', door_glass, (cx0, 0.06, 1.2), (1.1, 0.02, 2.2))   # door panes in front of the window band
+    for cx0 in (-7.1, -5.9):
+        g.box('glass_shine', shine, (cx0 - 0.15, 0.08, 1.35), (0.08, 0.02, 1.9), rx=0.0, rz=0.0)
+        g.box('glass_shine', shine, (cx0 + 0.12, 0.08, 1.25), (0.035, 0.02, 1.5))
+    for wx0 in range(-10, 11, 3):
+        if -8.5 < wx0 < -4.5: continue
+        for k, (dx, w, h) in enumerate(((0.6, 0.12, 2.0), (0.95, 0.05, 1.6))):
+            g.box('glass_shine', shine, (wx0 + dx, 0.06, 1.9), (w, 0.02, h))
+    # door decals: opening hours + PUSH, and a frame band so the doors read as doors
+    g.box('decal_white', decal, (-7.1, 0.08, 1.75), (0.42, 0.02, 0.3)); g.box('decal_white', decal, (-5.9, 0.08, 1.75), (0.42, 0.02, 0.3))
+    g.box('red', T('red', (0.9, 0.22, 0.27)), (-7.1, 0.08, 1.05), (0.36, 0.02, 0.12)); g.box('red', T('red', (0.9, 0.22, 0.27)), (-5.9, 0.08, 1.05), (0.36, 0.02, 0.12))
+    for cx0 in (-7.1, -5.9):
+        g.box('frame', metal, (cx0, 0.07, 2.33), (1.2, 0.1, 0.06)); g.box('frame', metal, (cx0, 0.07, 0.08), (1.2, 0.1, 0.12))
+        g.box('frame', metal, (cx0 - 0.58, 0.07, 1.2), (0.05, 0.1, 2.3)); g.box('frame', metal, (cx0 + 0.58, 0.07, 1.2), (0.05, 0.1, 2.3))
     steel = T('steel', (0.68, 0.71, 0.74))
-    g.box('steel', steel, (-6.5, -0.12, 1.1), (2.2, 0.08, 0.08))
+    g.box('steel', steel, (-6.5, 0.12, 1.1), (2.2, 0.08, 0.08))
     g.box('neon_open', E('neon_pink', (1.0, 0.1, 0.45), 5.0), (-2.5, 0.12, 2.8), (1.6, 0.05, 0.4))
     # back: staff door, exit sign, freezer
     g.box('door_grey', T('door_grey', (0.42, 0.46, 0.49)), (10.0, STORE_D - 0.12, 1.15), (1.4, 0.12, 2.3))
@@ -157,8 +181,18 @@ def build(dark=False, seed=9, products=True):
     g.cyl('steel', steel, (cx + 1.25, cy2, 1.6), 0.04, 1.2, segs=8)
     g.box('lane_light', E('lane_yellow', (1.0, 0.82, 0.4), 4.0), (cx + 1.25, cy2, 2.3), (0.25, 0.25, 0.25))
     # --- ceiling speaker + light panels ---
-    g.cyl('speaker', T('speaker', (0.29, 0.31, 0.34)), LOCS['speaker'], 0.28, 0.12, segs=20)
-    g.cyl('belt', T('belt', (0.13, 0.14, 0.16)), (LOCS['speaker'][0], LOCS['speaker'][1], LOCS['speaker'][2] - 0.07), 0.22, 0.02, segs=20)
+    # PA horn speaker on a ceiling bracket (reads as «the speaker», not a hole), aimed down toward the checkout
+    sx_, sy_, sz_ = LOCS['speaker']; spk = T('speaker', (0.86, 0.87, 0.84)); spk_dark = T('speaker_dark', (0.18, 0.19, 0.22))
+    g.box('speaker_dark', spk_dark, (sx_, sy_, sz_ + 0.05), (0.08, 0.08, 0.2))
+    g.box('speaker_dark', spk_dark, (sx_, sy_, sz_ - 0.07), (0.3, 0.06, 0.05))
+    g.cone('speaker', spk, (sx_, sy_ - 0.12, sz_ - 0.22), 0.26, 0.07, 0.42, rx=math.radians(-30), segs=20)   # wide mouth points down toward the front/checkout
+    grill = T('speaker_grill', (0.55, 0.57, 0.6))
+    g.cone('speaker_grill', grill, (sx_, sy_ - 0.225, sz_ - 0.40), 0.22, 0.22, 0.015, rx=math.radians(-30), segs=24)
+    for k, r in enumerate((0.17, 0.11, 0.05)):   # concentric grille rings + centre cap: a speaker face, not a hole
+        g.cone('speaker_dark', spk_dark, (sx_, sy_ - 0.232 - 0.002 * k, sz_ - 0.412 - 0.003 * k), r, r, 0.012, rx=math.radians(-30), segs=24)
+        g.cone('speaker_grill', grill, (sx_, sy_ - 0.234 - 0.002 * k, sz_ - 0.415 - 0.003 * k), r - 0.02, r - 0.02, 0.012, rx=math.radians(-30), segs=24)
+    g.box('red', T('red', (0.9, 0.22, 0.27)), (sx_ + 0.1, sy_ + 0.02, sz_ - 0.07), (0.05, 0.065, 0.05))
+    g.cyl('speaker_dark', spk_dark, (sx_, sy_ + 0.06, sz_ - 0.12), 0.09, 0.14, segs=12)
     panel_on = E('light_panel', (0.9, 1.0, 0.93), 6.0)
     for x in (-6, -2, 2, 6):
         for y in (2.5, 5.5, 8.5, 11.5): g.box('light_panel', panel_on, (x, y, CEIL - 0.03), (0.5, 2.2, 0.05))

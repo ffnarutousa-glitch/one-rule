@@ -100,6 +100,7 @@ P, F = subject()
 if tgt == 'checkout' and kind in ('close', 'xclose') and 'cashier' in CH:
     r = CH['cashier']; P = Vector((r.location.x, r.location.y, 1.5)); F = Vector((0.2, -1, 0)).normalized()
 bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.lens = {'wide': 20, 'medium': 26, 'close': 45, 'xclose': 40, 'pov': 24, 'overhead': 24}[kind]
+if cam_d.get('lens'): cam.data.lens = cam_d['lens']
 side = Vector((-F.y, F.x, 0)).normalized() if F.length else Vector((1, 0, 0))
 random.seed(hash(sid) % 1000)
 N = max(1, round(shot['dur'] * RFPS))
