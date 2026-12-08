@@ -92,8 +92,9 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=_resolve(loc))
     root = bpy.context.object; root.name = name or f'char_{who}'
     root.rotation_euler = (0, 0, R(rot)); root.scale = (s, s, s)
-    skin, top, legs, shoe = (_m(f'{who}_{k}', c, dark) for k, c in (('skin', SKIN[who]), ('top', lk['top']), ('legs', lk['legs']), ('shoe', lk['shoe'])))
-    white = toon_mat('eye_white' + ('_d' if dark else ''), (1, 1, 1) if not dark else (0.7, 0.75, 0.95), emit=1.1 if not dark else 0.45)
+    skin = _m(f'{who}_skin', SKIN[who], dark, **({} if dark else {'shadow': 0.78}))  # soft face shading: no hard 'mask' band
+    top, legs, shoe = (_m(f'{who}_{k}', c, dark) for k, c in (('top', lk['top']), ('legs', lk['legs']), ('shoe', lk['shoe'])))
+    white = toon_mat('eye_white' + ('_d' + ('c' if who == 'cashier' else '') if dark else ''), (1, 1, 1) if not dark else (0.7, 0.75, 0.95), emit=1.1 if not dark else (0.6 if who == 'cashier' else 0.0))  # in the dark only DORIS's eyes catch light (clue)
     shine = toon_mat('eye_shine', (1, 1, 1), emit=2.5)
     black = toon_mat('eye_black', (0.02, 0.02, 0.03))
 
@@ -188,7 +189,7 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
                 _cyl(up, (hx + k * 0.05, hy - 0.06, hz - hip + 0.06), 0.045, 0.006, glass, (R(90), 0, 0), 'lens_h', verts=20)
             _limb(up, (hx - 0.05, hy - 0.065, hz - hip + 0.06), (hx + 0.05, hy - 0.065, hz - hip + 0.06), 0.006, frame, 'bridge_h')
     elif who == 'stranger':  # slicked hair, side part
-        _sph(hd, (0, 0.07, 0.1), 0.372, _m('hair_v', lk['hair'], dark), (1.02, 1.0, 0.82), 'hair')
+        _sph(hd, (0, 0.05, 0.06), 0.376, _m('hair_v', lk['hair'], dark), (1.0, 0.98, 0.96), 'hair')
     elif who == 'kid':  # raincoat hood down + bangs; holds a rabbit (hand 0)
         _sph(hd, (0, -0.05, 0.2), 0.3, _m('hair_k', lk['hair'], dark), (1.0, 0.9, 0.55), 'bangs')
         _sph(hd, (0, 0.08, 0.1), 0.4, top, (1.02, 1.0, 0.92), 'hood')
