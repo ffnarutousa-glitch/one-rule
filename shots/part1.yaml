@@ -35,6 +35,11 @@ shots:
     pose: stock
     face: neutral
     yaw: 35
+    anim:
+      look:
+      - 0
+      - -35
+      state: talk
   line:
     who: hero
     text: Third night. Easy money.
@@ -144,6 +149,19 @@ shots:
     at: entrance
     pose: stand
     face: shocked
+    anim:
+      walk:
+      - -4.9
+      - 1.9
+      - -6.4
+      - 0.7
+      walk_t:
+      - 0
+      - 0.33
+      look:
+      - 0
+      - 40
+      state: walk
   line:
     who: stranger
     text: It's a 24-hour store!
@@ -276,10 +294,17 @@ shots:
     at: checkout
     pose: stand
     face: scared
+    anim:
+      look:
+      - 0
+      - 20
+      state: idle
   - who: cashier
     at: checkout
     pose: stand
     face: neutral
+    anim:
+      state: frozen
   - who: stranger
     pose: run
     face: neutral
@@ -289,6 +314,17 @@ shots:
     - 6.4
     - 0
     yaw: -90
+    anim:
+      walk:
+      - 1.3
+      - 6.6
+      - 2.6
+      - 6.4
+      walk_t:
+      - 0
+      - 0.75
+      state: walk
+      stride: 0.9
   line:
     who: stranger
     text: This is ridiculous.
