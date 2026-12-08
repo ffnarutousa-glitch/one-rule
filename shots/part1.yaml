@@ -204,6 +204,13 @@ shots:
   sfx:
   - kick
   - door_jam
+  sfx_cues:  # Sina: dry lock clack + door rattle on each shove (u = fraction of shot; abs ~13.1s, 14.7s), no reverb
+  - u: 0.38
+    sfx: lock_clack
+    note: dry, short, no reverb; door does NOT open
+  - u: 0.90
+    sfx: lock_clack
+    note: second shove, slightly louder + glass rattle
   hud:
     time: 2:59 AM
   props:
