@@ -17,7 +17,7 @@ jobs:
       - name: Render
         run: |
           mkdir -p out
-          for a in ${{ inputs.args }}; do xvfb-run -a -s "-screen 0 1920x1080x24" blender -b -P ${{ inputs.script }} -- out/still_$a.png $a; done
+          for a in ${{ inputs.args }}; do xvfb-run -a -s "-screen 0 1920x1080x24" blender -b -P ${{ inputs.script }} -- out/still_$a.png $a; test -f out/still_$a.png; done
           ls -la out
       - uses: actions/upload-artifact@v4
         with: {name: stills, path: out}

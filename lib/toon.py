@@ -32,4 +32,5 @@ def outline(scene, thickness=2.6, color=(0.05, 0.04, 0.08)):
     ls = fs.linesets[0] if fs.linesets else fs.linesets.new('L')
     ls.select_by_visibility = True; ls.select_by_edge_types = True
     ls.select_silhouette = True; ls.select_border = True; ls.select_crease = True
+    if ls.linestyle is None: ls.linestyle = bpy.data.linestyles.new('LS')
     ls.linestyle.color = color; ls.linestyle.thickness = thickness
