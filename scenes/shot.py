@@ -55,6 +55,8 @@ CH = {}
 for c in shot.get('chars') or []:
     at = c.get('at', 'checkout'); who = c['who']
     pos, yaw = SLOT.get(at, {}).get(who, ((LP[at][0].x, LP[at][0].y, 0) if at in LP else HERO_DEF, 0.0))
+    if c.get('pos'): pos = tuple(c['pos'])            # explicit override from yaml: pos [x, y, 0], yaw degrees
+    if c.get('yaw') is not None: yaw = math.radians(c['yaw'])
     try: CH[who] = chm.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, math.degrees(yaw) if chm.__name__ == 'chars' else yaw, dark)
     except Exception as e: print('chars fallback', e); CH[who] = fallback_ch.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, yaw, dark)
 wheels = []
@@ -66,6 +68,8 @@ for p in shot.get('props') or []:
             wh = [o for o in bpy.data.objects if o.name.startswith('cart_wheel')]
         else: _, wh = fallback_ch.make_cart(base, 0.6, dark)
         if p.get('spin_wheel'): wheels = wh[:1]
+    if p.get('item') == 'stocker_arm' and hasattr(chm, 'make_arm'):
+        chm.make_arm(tuple(p.get('loc', (0, 8, 1.3))), p.get('rot', 0), p.get('reach', 1.4), dark)
 if dark and not MOHSEN:
     bpy.ops.object.light_add(type='POINT', location=(0, 18, 1.5)); l = bpy.context.object; l.data.energy = 900; l.data.color = (0.45, 0.7, 1.0)
     for o in bpy.data.objects:
@@ -117,6 +121,8 @@ def cam_at(t):
     if move == 'shake': c += Vector((random.uniform(-1, 1), 0, random.uniform(-1, 1))) * 0.035 * d
     if move == 'handheld': c += Vector((math.sin(k * 0.7) * 0.02, 0, math.sin(k * 1.1 + 1) * 0.015))
     if MOHSEN: c.x = max(-10.6, min(10.6, c.x)); c.y = max(0.35, min(14.6, c.y)); c.z = max(0.3, min(3.8, c.z))
+    if cam_d.get('pos'): c = Vector(cam_d['pos']) + (Vector(cam_d['pos_end']) - Vector(cam_d['pos'])) * t if cam_d.get('pos_end') else Vector(cam_d['pos'])
+    if cam_d.get('look'): look = Vector(cam_d['look'])
     return c, look
 roll = math.radians(13) if ang == 'dutch' else 0.0
 bpy.context.view_layer.update()
