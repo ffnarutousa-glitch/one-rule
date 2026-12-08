@@ -59,7 +59,7 @@ for c in shot.get('chars') or []:
     if c.get('yaw') is not None: yaw = math.radians(c['yaw'])
     try: CH[who] = chm.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, math.degrees(yaw) if chm.__name__ == 'chars' else yaw, dark)
     except Exception as e: print('chars fallback', e); CH[who] = fallback_ch.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, yaw, dark)
-wheels = []
+wheels = []; WOBBLE = None
 for p in shot.get('props') or []:
     if p.get('item') == 'cart':
         base = CART.get(p.get('at', 'checkout'), (0, 2, 0))
@@ -68,6 +68,9 @@ for p in shot.get('props') or []:
             wh = [o for o in bpy.data.objects if o.name.startswith('cart_wheel')]
         else: _, wh = fallback_ch.make_cart(base, 0.6, dark)
         if p.get('spin_wheel'): wheels = wh[:1]
+    if p.get('item') == 'wet_floor' and hasattr(setm, 'set_wet_floor'):
+        setm.set_wet_floor(p.get('state', 'standing'))
+        if p.get('state') == 'fallen' and p.get('animate_from_shot_start'): WOBBLE = bpy.data.objects.get('wet_floor')
     if p.get('item') == 'stocker_arm' and hasattr(chm, 'make_arm'):
         chm.make_arm(tuple(p.get('loc', (0, 8, 1.3))), p.get('rot', 0), p.get('reach', 1.4), dark)
         if dark:   # a cold sliver of light so the pale arm reads in the blackout
@@ -160,6 +163,9 @@ for i in range(f0, min(f1, N)):
         for l in LAMPS: l.data.energy = 420 if on else 15
         if lampm: lampm.node_tree.nodes['Emission'].inputs['Strength'].default_value = 6.0 if on else 0.1
     for wobj in wheels: wobj.rotation_euler.x = i * 0.6
+    if WOBBLE:   # Wet Floor sign still rocking after VINCE vanished, dying out over ~2.4 s
+        k = i * 30 / RFPS; amp = math.radians(6) * max(0.0, 1 - k / 72) ** 1.5
+        WOBBLE.rotation_euler = (math.radians(-84) + amp * math.sin(k * 0.45), 0, 0.35)
     sc.frame_set(1)
     sc.render.filepath = os.path.join(outdir, sid, f'f_{i:04d}.png')
     t0 = time.time(); bpy.ops.render.render(write_still=True); print('FRAME', i, round(time.time() - t0, 1), flush=True)

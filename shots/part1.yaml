@@ -18,6 +18,9 @@ shots:
   hud:
     time: 2:58 AM
   title: 3:00 AM · BRIGHTWAY · OPEN 24 HOURS
+  props:
+  - item: wet_floor
+    state: standing
 - id: s02
   dur: 2.5
   cam:
@@ -40,6 +43,10 @@ shots:
   - can_roll
   hud:
     time: 2:58 AM
+  props:
+  - item: wet_floor
+    state: standing
+  note: 'Moment, not a portrait: RED in 3/4 profile toward shelf, a can in hand, another can rolling on the floor; AISLE 9 sign visible behind; ceiling < 20% of frame. Under the AISLE 9 sign (aisle3).'
 - id: s03
   dur: 3.0
   cam:
@@ -60,6 +67,8 @@ shots:
   props:
   - item: cart
     at: checkout
+  - item: wet_floor
+    state: standing
   line:
     who: stranger
     text: Can you go any slower?
@@ -86,6 +95,9 @@ shots:
     text: Yes.
   hud:
     time: 2:58 AM
+  props:
+  - item: wet_floor
+    state: standing
 - id: s04
   dur: 3.0
   cam:
@@ -104,6 +116,9 @@ shots:
   - door_jam
   hud:
     time: 2:59 AM
+  props:
+  - item: wet_floor
+    state: standing
 - id: s05
   dur: 3.0
   cam:
@@ -125,6 +140,9 @@ shots:
   - door_jam
   hud:
     time: 2:59 AM
+  props:
+  - item: wet_floor
+    state: standing
 - id: s06
   dur: 3.0
   cam:
@@ -157,6 +175,9 @@ shots:
   - hum
   hud:
     time: 2:59 AM
+  props:
+  - item: wet_floor
+    state: standing
 - id: s07
   dur: 2.0
   cam:
@@ -175,6 +196,9 @@ shots:
     text: Store policy?
   hud:
     time: 2:59 AM
+  props:
+  - item: wet_floor
+    state: standing
 - id: s08
   dur: 2.0
   cam:
@@ -200,6 +224,9 @@ shots:
   hud:
     time: 3:00 AM
   note: 'Lights flicker ON FACES: Doris goes perfectly still, eyes closed; Red copies her a beat late.'
+  props:
+  - item: wet_floor
+    state: standing
 - id: s09
   dur: 6.0
   cam:
@@ -249,8 +276,10 @@ shots:
     time: 3:00 AM
     dark: 5
   note: 'READABLE darkness: blue/pink grade; Vince silhouette crosses in front of the fridge glow L->R; in the last second a pale long arm slides out between shelves behind him. Audio (Mahsa): footsteps
-    L->R, squeak closer, a cut-off "Hey—", then heartbeat.'
+    L->R, squeak closer, a cut-off "Hey—", then heartbeat. Optional: a tiny eye-glint from DORIS for <1s (keep subtle). Under the AISLE 9 sign (aisle3).'
   props:
+  - item: wet_floor
+    state: standing
   - item: stocker_arm
     loc:
     - 3.6
@@ -259,7 +288,7 @@ shots:
     rot: -95
     reach: 0.75
 - id: s10
-  dur: 3.0
+  dur: 2.5
   cam:
     shot: xclose
     target: hero
@@ -276,6 +305,30 @@ shots:
   hud:
     time: 3:00 AM
     dark: 2
+  props:
+  - item: wet_floor
+    state: fallen
+- id: s10b
+  dur: 0.5
+  cam:
+    shot: close
+    target: checkout
+    angle: eye
+    move: static
+  light: blackout
+  chars:
+  - who: cashier
+    at: checkout
+    pose: stand
+    face: calm
+    glasses: true
+  props:
+  - item: wet_floor
+    state: standing
+  hud:
+    time: 3:00 AM
+    dark: 0
+  note: 'Hidden clue: in total darkness only DORIS''s glasses/eyes glint, perfectly still. 0.5s, no caption, no sound change (heartbeat continues). Right before lights snap back.'
 - id: s11
   dur: 3.0
   cam:
@@ -289,11 +342,15 @@ shots:
   - item: cart
     at: entrance
     spin_wheel: true
+  - item: wet_floor
+    state: fallen
+    animate_from_shot_start: true
   sfx:
   - lights_on
   - cart_squeak_once
   hud:
     time: 3:01 AM
+  note: 'Wet Floor sign under AISLE 9 has fallen and is still rocking: the only trace of Vince besides his cart.'
 - id: s12
   dur: 4.0
   cam:
@@ -312,6 +369,9 @@ shots:
     text: Where's the suit guy?
   hud:
     time: 3:01 AM
+  props:
+  - item: wet_floor
+    state: fallen
 - id: s13
   dur: 4.0
   cam:
@@ -333,6 +393,9 @@ shots:
   - beep
   hud:
     time: 3:01 AM
+  props:
+  - item: wet_floor
+    state: fallen
 - id: s13b
   dur: 2.0
   cam:
@@ -348,6 +411,9 @@ shots:
     label: ON THE SPEAKER
   hud:
     time: 3:01 AM
+  props:
+  - item: wet_floor
+    state: fallen
 - id: s14
   dur: 3.0
   cam:
@@ -370,6 +436,9 @@ shots:
   hud:
     time: 3:01 AM
   note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of head.'
+  props:
+  - item: wet_floor
+    state: fallen
 - id: s15
   dur: 2.0
   cam:
@@ -392,6 +461,9 @@ shots:
   hud:
     time: 3:01 AM
   note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of head.'
+  props:
+  - item: wet_floor
+    state: fallen
 - id: s17
   dur: 4.0
   cam:
@@ -413,6 +485,8 @@ shots:
   - item: cart
     at: entrance
     spin_wheel: true
+  - item: wet_floor
+    state: fallen
   note: Vince's empty cart by the doors, one wheel slowly spinning by itself while the lights start to buzz again.
 - id: s16
   dur: 7.0
@@ -436,3 +510,6 @@ shots:
   - buzz
   - cart_squeak_once
   note: Card overlay over the flickering aisle for 4s, then King full-screen card (v2_vote_card_p1.png) for the LAST 3s. PA line must finish BEFORE this shot.
+  props:
+  - item: wet_floor
+    state: fallen
