@@ -147,9 +147,9 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     hd.parent = up; hd.location = (0, 0, 0.98); hd.rotation_euler = (0, 0, R(P['turn']))
     _sph(hd, (0, 0, 0), 0.36, skin, name='head')
     for ex in (-1, 1):
-        _sph(hd, (ex * 0.132, -0.295, -0.03), 0.115, white, (0.92, 0.5, 1.12 * open_), 'eye')
-        _sph(hd, (ex * 0.12, -0.352, -0.045), pr, black, (1, 0.5, 1), 'pupil')
-        _sph(hd, (ex * 0.12 + pr * 0.4, -0.37, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
+        e = _sph(hd, (ex * 0.132, -0.28, -0.025), 0.115, white, (0.92, 0.5, 1.05 * open_), 'eye'); e.rotation_euler = (0, 0, R(ex * 22))  # follow head curve: no 'eyes on stalks' in profile
+        _sph(hd, (ex * 0.12, -0.342, -0.045), pr, black, (1, 0.5, 1), 'pupil')
+        _sph(hd, (ex * 0.12 + pr * 0.4, -0.36, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
     mw, mh = mouth
     _sph(hd, (0, -0.33, -0.18), 0.045, black, (mw, 0.4, mh), 'mouth')
     if mh >= 0.8:  # open mouth gets a tongue so it reads as a mouth, not a hole
@@ -160,8 +160,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     for ex in (-1, 1):
         z = 0.025 + 0.12 * 1.1 * open_ + (bi + bo) / 2
         bsc = (1.2, 0.28, 0.24) if who == 'cashier' else (1.3, 0.3, 0.36)  # DORIS: thin grey brows
-        b = _sph(hd, (ex * 0.14, -0.345, z), 0.06, bcol, bsc, 'brow')
-        b.rotation_euler = (0, R(ex * bt), 0)
+        b = _sph(hd, (ex * 0.14, -0.33, z), 0.06, bcol, bsc, 'brow')
+        b.rotation_mode = 'ZYX'; b.rotation_euler = (0, R(ex * bt), R(ex * 24))
     if lid > 0:  # skin-coloured upper eyelids for half-closed eyes
         for ex in (-1, 1):
             h = 0.12 * 1.1 * open_
@@ -231,18 +231,20 @@ def make_cart(loc=(0, 0, 0), rot=0, dark=False, spin_wheel=False, name='cart'):
     return root
 
 
-def make_arm(loc=(0, 0, 0), rot=0, reach=1.6, dark=True, name='stocker_arm'):
+def make_arm(loc=(0, 0, 0), rot=0, reach=1.6, dark=True, name='stocker_arm', thick=1.8, glow=0.5):
     """THE STOCKER: one long pale arm reaching out between shelves, long thin fingers. Never show more than this.
     root at the shoulder (put it inside a shelf gap); arm extends along local -Y by `reach` metres, slightly drooping."""
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=_resolve(loc)); root = bpy.context.object; root.name = name
     root.rotation_euler = (0, 0, R(rot))
-    pale = toon_mat('stocker' + ('_d' if dark else ''), (0.82, 0.84, 0.9), shadow=0.05 if dark else 0.45, emit=0.0)
+    # in the dark the arm is the ONLY half-lit thing in frame: faint cold self-glow so it reads at distance
+    pale = toon_mat('stocker' + ('_d' if dark else ''), (0.78, 0.84, 0.92), shadow=0.05 if dark else 0.45, emit=glow if dark else 0.0)
+    T = thick
     elbow = (0.03, -reach * 0.55, -0.08); wrist = (0.0, -reach, -0.22)
-    _limb(root, (0, 0, 0), elbow, 0.045, pale, 'upper')
-    _limb(root, elbow, wrist, 0.035, pale, 'fore')
-    _sph(root, (wrist[0], wrist[1] - 0.06, wrist[2]), 0.05, pale, (1.1, 1.4, 0.5), 'palm')
+    _limb(root, (0, 0, 0), elbow, 0.045 * T, pale, 'upper')
+    _limb(root, elbow, wrist, 0.035 * T, pale, 'fore')
+    _sph(root, (wrist[0], wrist[1] - 0.06, wrist[2]), 0.05 * T, pale, (1.1, 1.4, 0.5), 'palm')
     for k, fx in enumerate((-0.05, -0.017, 0.017, 0.05)):  # four long fingers, curled down at the tips
         base = (fx, wrist[1] - 0.1, wrist[2]); mid = (fx * 1.4, wrist[1] - 0.32, wrist[2] - 0.03); tip = (fx * 1.5, wrist[1] - 0.42, wrist[2] - 0.13)
-        _limb(root, base, mid, 0.011, pale, f'f{k}a'); _limb(root, mid, tip, 0.009, pale, f'f{k}b')
-    _limb(root, (-0.06, wrist[1] - 0.05, wrist[2]), (-0.14, wrist[1] - 0.2, wrist[2] - 0.05), 0.011, pale, 'thumb')
+        _limb(root, base, mid, 0.011 * T, pale, f'f{k}a'); _limb(root, mid, tip, 0.009 * T, pale, f'f{k}b')
+    _limb(root, (-0.06, wrist[1] - 0.05, wrist[2]), (-0.14, wrist[1] - 0.2, wrist[2] - 0.05), 0.011 * T, pale, 'thumb')
     return root
