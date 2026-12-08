@@ -59,6 +59,21 @@ def _coll(name):
 
 _STATE = {}
 
+def glass_mat(name, tint, alpha=0.3, emit=0.6):
+    """See-through glass: mostly transparent with a faint tinted emission (EEVEE dithered / Cycles both OK)."""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (*tint, 1); em.inputs['Strength'].default_value = emit
+    mix = nt.nodes.new('ShaderNodeMixShader'); mix.inputs[0].default_value = alpha
+    nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(em.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], out.inputs[0])
+    if hasattr(m, 'surface_render_method'): m.surface_render_method = 'DITHERED'
+    if hasattr(m, 'blend_method'):
+        try: m.blend_method = 'HASHED'
+        except Exception: pass
+    m.use_backface_culling = False
+    return m
+
 def build(dark=False, seed=9, products=True):
     rng = random.Random(seed)
     D = 0.35 if dark else 1.0           # dark mode darkens base colours (lights do the rest)
@@ -86,7 +101,7 @@ def build(dark=False, seed=9, products=True):
         g.box('trim', trim, c, s)
     g.box('wall', wall, (0, 0, 0.3), (STORE_W, 0.2, 0.6)); g.box('wall', wall, (0, 0, CEIL - 0.5), (STORE_W, 0.2, 1.0))
     g.box('ceiling', T('ceiling', (0.5, 0.52, 0.56)), (0, STORE_D / 2, CEIL + 0.05), (STORE_W, STORE_D, 0.1))
-    night_glass = E('night_glass', (0.05, 0.1, 0.24), 0.9)
+    night_glass = glass_mat('night_glass', (0.12, 0.2, 0.4), alpha=0.18, emit=0.5)
     shine = E('glass_shine', (0.55, 0.7, 0.95), 1.2 if not dark else 0.5)   # diagonal reflection streaks: reads as GLASS, not a wall
     decal = T('decal_white', (0.95, 0.95, 0.95))
     g.box('glass', night_glass, (0, 0.02, 0.6 + (CEIL - 1.6) / 2), (STORE_W, 0.05, CEIL - 1.6))
@@ -97,7 +112,7 @@ def build(dark=False, seed=9, products=True):
     g.box('frame', metal, (-7.8, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-5.2, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-6.5, 0, 2.55), (2.75, 0.3, 0.2))
     g.box('glass', night_glass, (-7.1, -0.05, 1.2), (1.15, 0.06, 2.3)); g.box('glass', night_glass, (-5.9, -0.05, 1.2), (1.15, 0.06, 2.3))
     # reflection streaks on doors and front windows (inside face, y>0 side)
-    door_glass = E('door_glass', (0.12, 0.2, 0.38), 1.0)
+    door_glass = glass_mat('door_glass', (0.2, 0.3, 0.5), alpha=0.12, emit=0.5)
     for cx0 in (-7.1, -5.9): g.box('door_glass', door_glass, (cx0, 0.06, 1.2), (1.1, 0.02, 2.2))   # door panes in front of the window band
     for cx0 in (-7.1, -5.9):
         g.box('glass_shine', shine, (cx0 - 0.15, 0.08, 1.35), (0.08, 0.02, 1.9), rx=0.0, rz=0.0)
@@ -225,7 +240,38 @@ def build(dark=False, seed=9, products=True):
     g.box('red', T('red', (0.9, 0.22, 0.27)), (px, py, 1.45), (0.9, 0.04, 0.4))
     g.box('pennant_y', pennant[1], (px, py - 0.03, 1.45), (0.7, 0.02, 0.25))
     g.box('mat', T('mat', (0.12, 0.25, 0.3)), (-6.5, 1.2, 0.006), (2.4, 1.4, 0.012))
+
+    # --- exterior seen through the glass: wet parking lot at night, sodium street lamps, a parked car, rain ---
+    asphalt = T('asphalt', (0.07, 0.08, 0.11)); paint = T('lot_paint', (0.85, 0.82, 0.6)); kerb = T('kerb', (0.35, 0.36, 0.38))
+    g.box('asphalt', asphalt, (0, -12.0, -0.06), (60, 24, 0.1))
+    g.box('kerb', kerb, (0, -1.0, 0.05), (STORE_W + 2, 1.6, 0.12))
+    for i in range(-5, 6):
+        g.box('lot_paint', paint, (i * 2.8, -6.0, -0.005), (0.08, 4.8, 0.01))
+    g.box('lot_paint', paint, (0, -3.6, -0.005), (30, 0.08, 0.01))
+    pole = T('pole', (0.2, 0.21, 0.24)); sodium = E('sodium_head', (1.0, 0.62, 0.25), 6.0)
+    lamps_out = []
+    for x in (-12.0, -3.0, 7.0):
+        g.cyl('pole', pole, (x, -9.0, 3.0), 0.08, 6.0, segs=8)
+        g.box('pole', pole, (x + 0.6, -9.0, 5.95), (1.3, 0.12, 0.08))
+        g.box('sodium_head', sodium, (x + 1.1, -9.0, 5.85), (0.5, 0.25, 0.1))
+        lamps_out.append((x + 1.1, -9.0, 5.7))
+    car = T('car_body', (0.12, 0.2, 0.32)); carw = T('car_window', (0.03, 0.04, 0.06)); tail = E('tail_light', (1.0, 0.1, 0.1), 2.0)
+    cx_, cy_ = -4.2, -6.2
+    g.box('car_body', car, (cx_, cy_, 0.55), (1.8, 4.2, 0.75)); g.box('car_body', car, (cx_, cy_ + 0.2, 1.15), (1.6, 2.2, 0.55))
+    g.box('car_window', carw, (cx_, cy_ + 0.2, 1.16), (1.62, 2.0, 0.45))
+    g.box('tail_light', tail, (cx_ - 0.6, cy_ + 2.1, 0.7), (0.3, 0.04, 0.12)); g.box('tail_light', tail, (cx_ + 0.6, cy_ + 2.1, 0.7), (0.3, 0.04, 0.12))
+    for wx in (-0.85, 0.85):
+        for wy in (-1.4, 1.4): g.cyl('tire', T('tire', (0.1, 0.1, 0.12)), (cx_ + wx, cy_ + wy, 0.32), 0.32, 0.22, segs=12, axis='X')
     objs = g.emit(room, 'set_')
+    for (lx, ly, lz) in lamps_out:
+        ld = bpy.data.lights.new('sodium', 'POINT'); ld.color = (1.0, 0.6, 0.25); ld.energy = 900; ld.shadow_soft_size = 0.4
+        lo = bpy.data.objects.new('sodium', ld); lo.location = (lx, ly, lz); room.objects.link(lo)
+    # rain: thin streaks in one object so shot.py can slide it down (set_rain(f0, f1))
+    rg = Geo(); rmat = E('rain', (0.55, 0.65, 0.85), 0.8); rr = random.Random(5)
+    for _ in range(420):
+        rg.box('rain', rmat, (rr.uniform(-14, 10), rr.uniform(-10, -0.6), rr.uniform(0.2, 6.5)), (0.012, 0.012, rr.uniform(0.25, 0.5)))
+    rain = list(rg.emit(props, 'rain_').values())[0]; rain.name = 'rain'
+    _STATE['rain'] = rain
     # --- lights ---
     lamps = []
     for x in (-6, -2, 2, 6):
@@ -272,6 +318,7 @@ def build(dark=False, seed=9, products=True):
     for i, (dx, dy) in enumerate(((-0.22, -0.35), (0.22, -0.35), (-0.22, 0.35), (0.22, 0.35))):
         wg = Geo(); wg.cyl('tire', tire, (0, 0, 0), 0.07, 0.04, segs=12, axis='X')
         w = list(wg.emit(props, f'cart_wheel{i}_').values())[0]; w.parent = cart; w.location = (dx, dy, 0.07)
+    # (exterior lights added after emit)
     # --- wet-floor sign right under the AISLE 9 sign (separate object so it can fall: set_wet_floor) ---
     wf = bpy.data.objects.new('wet_floor', None); props.objects.link(wf)
     wf.location = (AISLE_X['aisle3'] + 0.6, SHELF_Y0 + 0.5, 0.0)   # side of the aisle, still under the AISLE 9 sign
@@ -475,3 +522,19 @@ def set_mood(shot, cam, chars=None, f0=None, f1=None, post=True):
         if light == 'flicker': blackout_cascade(f0 + (f1 - f0) // 3, f1)
     if kind in ('wide', 'overhead') or light == 'blackout': add_haze(0.012 if light != 'blackout' else 0.006, color=(0.6, 0.75, 0.9) if light != 'blackout' else (0.3, 0.6, 0.8))
     if post: add_post(bpy.context.scene, bloom=0.7 if light == 'blackout' else 0.5, vignette=0.45 if light == 'blackout' else 0.3)
+
+
+def set_rain(f0, f1, speed=9.0):
+    """Rain streaks fall continuously outside (cycled every ~0.7 s); call once per shot with its frame range."""
+    rain = _STATE.get('rain') or bpy.data.objects.get('rain')
+    if rain is None: return
+    fps = bpy.context.scene.render.fps or 30
+    period = max(2, int(fps * 0.7))
+    f = f0
+    while f <= f1:
+        rain.location.z = 0.0; rain.keyframe_insert('location', index=2, frame=f)
+        rain.location.z = -speed * period / fps; rain.keyframe_insert('location', index=2, frame=f + period - 1)
+        f += period
+    if rain.animation_data:
+        for fc in rain.animation_data.action.fcurves:
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
