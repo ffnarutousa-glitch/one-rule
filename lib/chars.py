@@ -147,9 +147,9 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     hd.parent = up; hd.location = (0, 0, 0.98); hd.rotation_euler = (0, 0, R(P['turn']))
     _sph(hd, (0, 0, 0), 0.36, skin, name='head')
     for ex in (-1, 1):
-        _sph(hd, (ex * 0.132, -0.295, -0.03), 0.115, white, (0.92, 0.5, 1.12 * open_), 'eye')
-        _sph(hd, (ex * 0.12, -0.352, -0.045), pr, black, (1, 0.5, 1), 'pupil')
-        _sph(hd, (ex * 0.12 + pr * 0.4, -0.37, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
+        e = _sph(hd, (ex * 0.132, -0.285, -0.03), 0.115, white, (0.92, 0.5, 1.12 * open_), 'eye'); e.rotation_euler = (0, 0, R(ex * 22))  # follow head curve: no 'eyes on stalks' in profile
+        _sph(hd, (ex * 0.12, -0.342, -0.045), pr, black, (1, 0.5, 1), 'pupil')
+        _sph(hd, (ex * 0.12 + pr * 0.4, -0.36, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
     mw, mh = mouth
     _sph(hd, (0, -0.33, -0.18), 0.045, black, (mw, 0.4, mh), 'mouth')
     if mh >= 0.8:  # open mouth gets a tongue so it reads as a mouth, not a hole
@@ -160,8 +160,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     for ex in (-1, 1):
         z = 0.025 + 0.12 * 1.1 * open_ + (bi + bo) / 2
         bsc = (1.2, 0.28, 0.24) if who == 'cashier' else (1.3, 0.3, 0.36)  # DORIS: thin grey brows
-        b = _sph(hd, (ex * 0.14, -0.345, z), 0.06, bcol, bsc, 'brow')
-        b.rotation_euler = (0, R(ex * bt), 0)
+        b = _sph(hd, (ex * 0.14, -0.33, z), 0.06, bcol, bsc, 'brow')
+        b.rotation_mode = 'ZYX'; b.rotation_euler = (0, R(ex * bt), R(ex * 24))
     if lid > 0:  # skin-coloured upper eyelids for half-closed eyes
         for ex in (-1, 1):
             h = 0.12 * 1.1 * open_
