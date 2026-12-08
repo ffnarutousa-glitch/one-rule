@@ -1,0 +1,186 @@
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.
+# make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
+#   who : hero | cashier (DORIS) | stranger (VINCE) | kid (PIP)
+#   pose: stand | crouch | hide | run | look_back | phone | sit
+#   face: neutral | scared | shocked
+#   loc : (x,y,z) or the name of an Empty placed by set_supermarket.build(); rot: degrees around Z (0 = facing -Y)
+# make_cart(loc, rot=0, dark=False, spin_wheel=False) -> root Empty  (VINCE's shopping cart, the squeaky wheel)
+# Style: big head (~40% of height), huge round eyes, simple tube limbs, flat toon colours via toon.toon_mat.
+import bpy, math
+from toon import toon_mat
+
+R = math.radians
+
+# ---------- palette (lit colours; dark mode multiplies by DK) ----------
+SKIN = {'hero': (0.95, 0.78, 0.62), 'cashier': (0.93, 0.76, 0.66), 'stranger': (0.86, 0.66, 0.5), 'kid': (0.72, 0.5, 0.36)}
+LOOK = {
+    'hero':     dict(top=(0.86, 0.66, 0.16), legs=(0.22, 0.26, 0.4), shoe=(0.12, 0.12, 0.14), hat=(0.86, 0.1, 0.1), hair=None),
+    'cashier':  dict(top=(0.15, 0.55, 0.55), legs=(0.3, 0.28, 0.32), shoe=(0.2, 0.15, 0.12), hat=None, hair=(0.78, 0.78, 0.8)),
+    'stranger': dict(top=(0.16, 0.17, 0.22), legs=(0.16, 0.17, 0.22), shoe=(0.06, 0.05, 0.05), hat=None, hair=(0.1, 0.07, 0.05)),
+    'kid':      dict(top=(0.98, 0.82, 0.12), legs=(0.25, 0.35, 0.65), shoe=(0.85, 0.15, 0.2), hat=None, hair=(0.12, 0.08, 0.05)),
+}
+SCALE = {'hero': 1.0, 'cashier': 0.95, 'stranger': 1.05, 'kid': 0.62}
+DK = 0.45
+
+def _m(name, col, dark, **kw):
+    c = tuple(x * DK for x in col) if dark else col
+    return toon_mat(f'{name}{"_d" if dark else ""}', c, **kw)
+
+def _add(o, parent, mat):
+    o.parent = parent
+    if mat: o.data.materials.append(mat)
+    return o
+
+def _sph(parent, loc, r, mat, sc=(1, 1, 1), name='s'):
+    bpy.ops.mesh.primitive_uv_sphere_add(location=loc, radius=r, segments=24, ring_count=12)
+    o = bpy.context.object; o.name = name; o.scale = sc; bpy.ops.object.shade_smooth(); return _add(o, parent, mat)
+
+def _cyl(parent, loc, r, d, mat, rot=(0, 0, 0), name='c', verts=16):
+    bpy.ops.mesh.primitive_cylinder_add(location=loc, radius=r, depth=d, rotation=rot, vertices=verts)
+    o = bpy.context.object; o.name = name; bpy.ops.object.shade_smooth(); return _add(o, parent, mat)
+
+def _box(parent, loc, size, mat, rot=(0, 0, 0), name='b'):
+    bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
+    o = bpy.context.object; o.name = name; o.scale = tuple(s / 2 for s in size); return _add(o, parent, mat)
+
+def _limb(parent, a, b, r, mat, name):
+    """tube from point a to point b (local coords)"""
+    ax, ay, az = a; bx, by, bz = b
+    dx, dy, dz = bx - ax, by - ay, bz - az
+    L = math.sqrt(dx * dx + dy * dy + dz * dz) or 1e-4
+    rot = (math.acos(max(-1, min(1, dz / L))), 0, math.atan2(dx, -dy) if (dx or dy) else 0)
+    # cylinder axis is Z; rotate X by tilt, then Z by heading
+    o = _cyl(parent, ((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), r, L, mat, name=name)
+    o.rotation_mode = 'XYZ'; o.rotation_euler = (rot[0], 0, rot[2])
+    _sph(parent, b, r * 1.05, mat, name=name + '_end')
+    return o
+
+def _resolve(loc):
+    if isinstance(loc, str):
+        e = bpy.data.objects.get(loc)
+        if e is None: raise KeyError(f'no location Empty named {loc}')
+        return tuple(e.matrix_world.translation)
+    return tuple(loc)
+
+# pose table: hip height, torso lean (deg fwd), head turn (deg), arm targets, leg targets (local, unscaled, facing -Y)
+POSES = {
+    'stand':     dict(hip=0.62, lean=0,  turn=0,   arms=[(-0.32, -0.02, 0.62), (0.32, -0.02, 0.62)],  legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
+    'crouch':    dict(hip=0.36, lean=25, turn=0,   arms=[(-0.25, -0.3, 0.42), (0.25, -0.3, 0.42)],    legs=[(-0.16, -0.25, 0.0), (0.16, -0.25, 0.0)]),
+    'hide':      dict(hip=0.3,  lean=35, turn=-30, arms=[(-0.12, -0.25, 0.78), (0.12, -0.25, 0.78)],  legs=[(-0.18, -0.22, 0.0), (0.18, -0.22, 0.0)]),
+    'run':       dict(hip=0.6,  lean=18, turn=0,   arms=[(-0.3, -0.35, 0.85), (0.3, 0.3, 0.55)],      legs=[(-0.11, -0.35, 0.12), (0.11, 0.3, 0.05)]),
+    'look_back': dict(hip=0.62, lean=0,  turn=150, arms=[(-0.32, 0.0, 0.62), (0.3, -0.1, 0.66)],      legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
+    'phone':     dict(hip=0.62, lean=8,  turn=0,   arms=[(-0.32, -0.02, 0.62), (0.08, -0.32, 0.98)],  legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
+    'sit':       dict(hip=0.12, lean=5,  turn=0,   arms=[(-0.3, -0.25, 0.22), (0.3, -0.25, 0.22)],    legs=[(-0.13, -0.55, 0.06), (0.13, -0.55, 0.06)]),
+}
+FACES = {  # pupil radius, eye openness, mouth (w, h)
+    'neutral': (0.05, 1.0, (0.9, 0.35)),
+    'scared':  (0.035, 1.15, (0.7, 0.9)),
+    'shocked': (0.025, 1.3, (0.9, 1.5)),
+}
+
+def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=False, name=None):
+    who = {'doris': 'cashier', 'vince': 'stranger', 'pip': 'kid', 'red': 'hero'}.get(who.lower(), who.lower())
+    lk, P = LOOK[who], POSES.get(pose, POSES['stand'])
+    pr, open_, mouth = FACES.get(face, FACES['neutral'])
+    s = SCALE[who]
+    bpy.ops.object.empty_add(type='PLAIN_AXES', location=_resolve(loc))
+    root = bpy.context.object; root.name = name or f'char_{who}'
+    root.rotation_euler = (0, 0, R(rot)); root.scale = (s, s, s)
+    skin, top, legs, shoe = (_m(f'{who}_{k}', c, dark) for k, c in (('skin', SKIN[who]), ('top', lk['top']), ('legs', lk['legs']), ('shoe', lk['shoe'])))
+    white = toon_mat('eye_white', (1, 1, 1) if not dark else (0.75, 0.78, 0.9), emit=0.0)
+    black = toon_mat('eye_black', (0.02, 0.02, 0.03))
+
+    hip = P['hip']; lean = R(P['lean'])
+    # torso pivot group so lean tilts torso+head+arms together
+    bpy.ops.object.empty_add(type='PLAIN_AXES', location=(0, 0, hip)); up = bpy.context.object; up.name = root.name + '_upper'
+    up.parent = root; up.location = (0, 0, hip); up.rotation_euler = (-lean, 0, 0)
+    # legs (from hips to feet, in root space)
+    for i, (fx, fy, fz) in enumerate(P['legs']):
+        hx = -0.11 if i == 0 else 0.11
+        _limb(root, (hx, 0, hip), (fx, fy, fz + 0.07), 0.085, legs, f'{root.name}_leg{i}')
+        _box(root, (fx, fy - 0.06, fz + 0.04), (0.16, 0.26, 0.09), shoe, name=f'{root.name}_shoe{i}')
+    # torso
+    if who == 'stranger':
+        _sph(up, (0, 0, 0.34), 0.3, top, (1.0, 0.72, 1.25), 'torso')
+        _box(up, (0, -0.21, 0.44), (0.12, 0.02, 0.3), _m('shirt', (0.95, 0.95, 0.95), dark), name='shirt')
+        _box(up, (0, -0.225, 0.42), (0.05, 0.02, 0.26), _m('tie', (0.6, 0.06, 0.1), dark), name='tie')
+    elif who == 'cashier':
+        _sph(up, (0, 0, 0.33), 0.3, top, (1.05, 0.78, 1.2), 'torso')
+        _box(up, (0.1, -0.235, 0.47), (0.12, 0.02, 0.06), _m('badge', (0.95, 0.95, 0.9), dark), name='badge')
+    elif who == 'kid':
+        _sph(up, (0, 0, 0.3), 0.3, top, (1.0, 0.85, 1.25), 'torso')  # raincoat
+    else:
+        _sph(up, (0, 0, 0.33), 0.3, top, (1.0, 0.78, 1.25), 'torso')
+        _box(up, (0, -0.22, 0.2), (0.3, 0.03, 0.12), _m('pocket', tuple(c * 0.8 for c in lk['top']), dark), name='pocket')
+    # arms (shoulder -> hand), targets are root-space; convert roughly into upper space
+    for i, (ax, ay, az) in enumerate(P['arms']):
+        sx = -0.27 if i == 0 else 0.27
+        _limb(up, (sx, 0, 0.52), (ax, ay, az - hip), 0.07, top, f'{root.name}_arm{i}')
+        _sph(up, (ax, ay, az - hip), 0.075, skin, name=f'{root.name}_hand{i}')
+    if pose == 'phone':
+        hx, hy, hz = P['arms'][1]
+        _box(up, (hx, hy - 0.04, hz - hip + 0.05), (0.09, 0.02, 0.17), black, name='phone')
+        _box(up, (hx, hy - 0.052, hz - hip + 0.05), (0.075, 0.005, 0.14), toon_mat('screen', (0.55, 0.8, 1.0), emit=3.0), name='screen')
+    # head group (turnable)
+    bpy.ops.object.empty_add(type='PLAIN_AXES', location=(0, 0, 0)); hd = bpy.context.object; hd.name = root.name + '_head'
+    hd.parent = up; hd.location = (0, 0, 0.98); hd.rotation_euler = (0, 0, R(P['turn']))
+    _sph(hd, (0, 0, 0), 0.36, skin, name='head')
+    for ex in (-1, 1):
+        _sph(hd, (ex * 0.135, -0.29, -0.03), 0.12, white, (1, 0.5, 1.1 * open_), 'eye')
+        _sph(hd, (ex * 0.12, -0.352, -0.045), pr, black, (1, 0.5, 1), 'pupil')
+    mw, mh = mouth
+    _sph(hd, (0, -0.33, -0.18), 0.045, black, (mw, 0.4, mh), 'mouth')
+    if who == 'hero':  # red beanie with fold + little top nub
+        _sph(hd, (0, 0.06, 0.2), 0.365, _m('hat', lk['hat'], dark), (1, 1, 0.72), 'hat')
+        bpy.ops.mesh.primitive_torus_add(location=(0, 0.05, 0.16), major_radius=0.33, minor_radius=0.05, major_segments=32, minor_segments=8)
+        t = bpy.context.object; t.name = 'hatfold'; t.rotation_euler = (R(-8), 0, 0); bpy.ops.object.shade_smooth(); _add(t, hd, _m('hatfold', tuple(c * 0.8 for c in lk['hat']), dark))
+        _sph(hd, (0, 0.06, 0.47), 0.05, _m('hat', lk['hat'], dark), name='nub')
+    elif who == 'cashier':  # grey bun + glasses + chain
+        hair = _m('hair_c', lk['hair'], dark)
+        _sph(hd, (0, 0.12, 0.12), 0.35, hair, (1.04, 0.9, 0.82), 'hair')
+        _sph(hd, (0, 0.26, 0.34), 0.14, hair, name='bun')
+        for ex in (-1, 1):
+            _cyl(hd, (ex * 0.135, -0.37, -0.03), 0.1, 0.012, toon_mat('glass', (0.7, 0.85, 0.9)), (R(90), 0, 0), 'lens', verts=20)
+        _limb(hd, (-0.3, -0.25, 0.0), (0.0, -0.3, -0.45), 0.008, _m('chain', (0.85, 0.7, 0.3), dark), 'chainL')
+        _limb(hd, (0.3, -0.25, 0.0), (0.0, -0.3, -0.45), 0.008, _m('chain', (0.85, 0.7, 0.3), dark), 'chainR')
+    elif who == 'stranger':  # slicked hair, side part
+        _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_v', lk['hair'], dark), (1.03, 0.95, 0.68), 'hair')
+    elif who == 'kid':  # raincoat hood down + bangs; holds a rabbit (hand 0)
+        _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_k', lk['hair'], dark), (1.03, 0.95, 0.7), 'hair')
+        _sph(up, (0, 0.2, 0.62), 0.2, top, (1.3, 0.6, 0.5), 'hood')
+        hx, hy, hz = P['arms'][0]
+        rab = _m('rabbit', (0.85, 0.82, 0.78), dark)
+        _sph(up, (hx, hy - 0.08, hz - hip - 0.1), 0.09, rab, name='rabbit')
+        for e in (-1, 1): _sph(up, (hx + e * 0.03, hy - 0.08, hz - hip + 0.02), 0.025, rab, (1, 1, 3), 'ear')
+    return root
+
+def make_cart(loc=(0, 0, 0), rot=0, dark=False, spin_wheel=False, name='cart'):
+    bpy.ops.object.empty_add(type='PLAIN_AXES', location=_resolve(loc)); root = bpy.context.object; root.name = name
+    root.rotation_euler = (0, 0, R(rot))
+    metal = _m('cart_metal', (0.75, 0.78, 0.82), dark); red = _m('cart_red', (0.8, 0.12, 0.12), dark); blk = toon_mat('eye_black', (0.02, 0.02, 0.03))
+    W, L, Z = 0.55, 0.85, 0.55
+    for x in (-W / 2, W / 2):  # basket side rails
+        for z in (Z, Z + 0.4): _cyl(root, (x, 0, z), 0.012, L, metal, (R(90), 0, 0), 'rail')
+    for y in (-L / 2, L / 2):
+        for z in (Z, Z + 0.4): _cyl(root, (0, y, z), 0.012, W, metal, (0, R(90), 0), 'rail')
+    for x in (-W / 2, 0, W / 2):
+        for y in (-L / 2, L / 2): _cyl(root, (x, y, Z + 0.2), 0.01, 0.4, metal, name='post')
+    _box(root, (0, 0, Z - 0.01), (W, L, 0.02), metal, name='floor')
+    _cyl(root, (0, L / 2 + 0.12, Z + 0.55), 0.025, W + 0.05, red, (0, R(90), 0), 'handle')
+    for x in (-W / 2, W / 2): _limb(root, (x, L / 2, Z + 0.4), (x, L / 2 + 0.12, Z + 0.55), 0.012, metal, 'hbar')
+    wheels = []
+    for x in (-W / 2 + 0.05, W / 2 - 0.05):
+        for y in (-L / 2 + 0.05, L / 2 - 0.05):
+            _cyl(root, (x, y, Z / 2 + 0.05), 0.012, Z - 0.1, metal, name='leg')
+            w = _cyl(root, (x, y, 0.06), 0.06, 0.035, blk, (0, R(90), 0), 'wheel'); wheels.append(w)
+    for k, (x, y, c) in enumerate([(-0.1, -0.1, (0.9, 0.3, 0.2)), (0.12, 0.05, (0.2, 0.55, 0.9)), (0.0, 0.25, (0.95, 0.8, 0.2))]):
+        _box(root, (x, y, Z + 0.13), (0.2, 0.15, 0.24), _m(f'cartitem{k}', c, dark), (0, 0, R(15 * k)), 'item')
+    if spin_wheel:  # front-left wheel keeps turning on its own (squeak cue); 1 turn per 24 frames
+        w = wheels[0]; w.rotation_mode = 'XYZ'
+        sc = bpy.context.scene
+        w.keyframe_insert('rotation_euler', index=0, frame=sc.frame_start)
+        w.rotation_euler[0] += math.tau * max(1, (sc.frame_end - sc.frame_start) / 24)
+        w.keyframe_insert('rotation_euler', index=0, frame=sc.frame_end)
+        for fc in (w.animation_data.action.fcurves if w.animation_data else []):
+            for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    return root

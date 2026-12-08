@@ -20,35 +20,60 @@ except Exception: setm = importlib.import_module('set_basic')
 try: chm = importlib.import_module('chars')
 except Exception: chm = importlib.import_module('chars_basic')
 fallback_ch = importlib.import_module('chars_basic')
-res = setm.build(dark=dark); locs, lampm = (res if isinstance(res, tuple) else (res, None))
+MOHSEN = hasattr(setm, 'set_light_state')
+if MOHSEN:
+    info = setm.build(dark=dark); lampm = None
+    locs = {k: bpy.data.objects[k] for k in setm.LOCS if k in bpy.data.objects}
+    SLOT = {
+        'checkout': {'cashier': ((-1.0, 3.35, 0), 0.0), 'hero': ((-1.35, 1.7, 0), math.pi), 'stranger': ((0.15, 1.95, 0), math.pi * 0.85)},
+        'entrance': {'stranger': ((-6.5, 1.4, 0), math.pi), 'hero': ((-5.6, 1.8, 0), math.pi)},
+        'aisle2': {'stranger': ((-2.0, 6.8, 0), math.pi), 'hero': ((-2.0, 4.6, 0), 0.0)},
+        'aisle3': {'hero': ((2.0, 6.0, 0), 0.0), 'stranger': ((2.0, 9.0, 0), math.pi)},
+    }
+    CART = {'checkout': (0.9, 2.3, 0), 'entrance': (-5.2, 2.2, 0)}
+    TGT = {'aisle3': ((2.0, 7.0, 1.3), (0, -1, 0)), 'aisle1': ((-6.0, 7.0, 1.3), (0, -1, 0)), 'aisle2': ((-2.0, 7.0, 1.3), (0, -1, 0)),
+           'checkout': ((-1.0, 2.6, 1.35), (0.85, -0.5, 0)), 'door': ((-6.5, 0.1, 1.3), (0.15, 1, 0)), 'entrance': ((-6.5, 0.9, 1.3), (0.15, 1, 0)),
+           'fridge': ((-2.0, 13.4, 1.2), (0, -1, 0)), 'freezer': ((8.0, 13.6, 1.2), (0, -1, 0)), 'speaker': ((0.0, 7.5, 3.85), (0.0, -1, -1.2)),
+           'ceiling_lights': ((2.0, 7.0, 3.95), (0, -1, -1.4))}
+    HERO_DEF = (-1.35, 1.7, 0)
+else:
+    res = setm.build(dark=dark); locs, lampm = (res if isinstance(res, tuple) else (res, None))
+    SLOT = {
+        'checkout': {'cashier': ((-3.2, -1.85, 0), 0.0), 'hero': ((-2.6, -3.45, 0), math.pi), 'stranger': ((-1.55, -3.0, 0), math.pi * 0.8)},
+        'entrance': {'stranger': ((2.25, -4.6, 0), math.pi), 'hero': ((1.4, -4.2, 0), math.pi)},
+        'aisle2': {'stranger': ((0.0, 4.5, 0), math.pi), 'hero': ((0.3, 3.0, 0), 0.0)},
+        'aisle3': {'hero': ((2.8, 4.0, 0), 0.0), 'stranger': ((2.8, 7.0, 0), math.pi)},
+    }
+    CART = {'checkout': (-1.6, -2.2, 0), 'entrance': (1.5, -3.8, 0)}
+    TGT = {'aisle3': ((2.8, 3.0, 1.3), (0, -1, 0)), 'aisle1': ((-2.8, 3.0, 1.3), (0, -1, 0)), 'aisle2': ((0, 3.0, 1.3), (0, -1, 0)),
+           'checkout': ((-3.0, -2.4, 1.35), (0.25, -1, 0)), 'door': ((2.25, -5.3, 1.3), (0, 1, 0)), 'entrance': ((2.25, -4.8, 1.3), (0, 1, 0)),
+           'fridge': ((0, 20, 1.2), (0, -1, 0)), 'speaker': ((-0.5, -2.0, 3.85), (0.2, 1, -1.6)), 'ceiling_lights': ((0, 2.5, 3.9), (0, -1, -1.4))}
+    HERO_DEF = (-2.6, -3.45, 0)
 LP = {k: (Vector(o.location), o.rotation_euler.z) for k, o in locs.items()}
-# character placement per location (slot offsets so several can share one place)
-SLOT = {
-    'checkout': {'cashier': ((-3.2, -1.85, 0), 0.0), 'hero': ((-2.6, -3.45, 0), math.pi), 'stranger': ((-1.55, -3.0, 0), math.pi * 0.8)},
-    'entrance': {'stranger': ((2.25, -4.6, 0), math.pi), 'hero': ((1.4, -4.2, 0), math.pi)},
-    'aisle2': {'stranger': ((0.0, 4.5, 0), math.pi), 'hero': ((0.3, 3.0, 0), 0.0)},
-    'aisle3': {'hero': ((2.8, 4.0, 0), 0.0), 'stranger': ((2.8, 7.0, 0), math.pi)},
-}
 CH = {}
 for c in shot.get('chars') or []:
     at = c.get('at', 'checkout'); who = c['who']
-    pos, yaw = SLOT.get(at, {}).get(who, ((LP.get(at, (Vector((0, 0, 0)), 0))[0].x, LP.get(at, (Vector((0, 0, 0)), 0))[0].y, 0), 0.0))
-    if who == 'stranger' and c.get('pose') == 'run': pos = (pos[0], pos[1], 0)
-    try: CH[who] = chm.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, yaw, dark)
+    pos, yaw = SLOT.get(at, {}).get(who, ((LP[at][0].x, LP[at][0].y, 0) if at in LP else HERO_DEF, 0.0))
+    try: CH[who] = chm.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, math.degrees(yaw) if chm.__name__ == 'chars' else yaw, dark)
     except Exception as e: print('chars fallback', e); CH[who] = fallback_ch.make_char(who, c.get('pose', 'stand'), c.get('face', 'neutral'), pos, yaw, dark)
 wheels = []
 for p in shot.get('props') or []:
     if p.get('item') == 'cart':
-        at = p.get('at', 'checkout'); base = {'checkout': (-1.6, -2.2, 0), 'entrance': (1.5, -3.8, 0)}.get(at, (0, 2, 0))
-        _, wh = fallback_ch.make_cart(base, 0.6, dark)
-        if p.get('spin_wheel'): wheels = wh
-if dark:
+        base = CART.get(p.get('at', 'checkout'), (0, 2, 0))
+        if MOHSEN and bpy.data.objects.get('cart'):
+            co = bpy.data.objects['cart']; co.location = base; co.rotation_euler.z = 0.6
+            wh = [o for o in bpy.data.objects if o.name.startswith('cart_wheel')]
+        else: _, wh = fallback_ch.make_cart(base, 0.6, dark)
+        if p.get('spin_wheel'): wheels = wh[:1]
+if dark and not MOHSEN:
     bpy.ops.object.light_add(type='POINT', location=(0, 18, 1.5)); l = bpy.context.object; l.data.energy = 900; l.data.color = (0.45, 0.7, 1.0)
-    bpy.ops.object.light_add(type='POINT', location=(-2.5, -3.0, 2.2)); l = bpy.context.object; l.data.energy = 60; l.data.color = (0.6, 0.65, 1.0)
     for o in bpy.data.objects:
         if o.name.startswith('lampL'): o.data.energy = 0
         if o.name == 'sun': o.data.energy = 0.05
     if lampm: lampm.node_tree.nodes['Emission'].inputs['Strength'].default_value = 0.08
+if dark:
+    bpy.ops.object.light_add(type='POINT', location=(HERO_DEF[0] + 0.6, HERO_DEF[1] - 0.8, 2.2)); l = bpy.context.object; l.data.energy = 70; l.data.color = (0.6, 0.65, 1.0)
+if MOHSEN: setm.set_light_state('blackout' if dark else 'normal')
 # ---- camera
 cam_d = shot.get('cam', {}); kind = cam_d.get('shot', 'medium'); tgt = cam_d.get('target', 'aisle3'); ang = cam_d.get('angle', 'eye'); move = cam_d.get('move', 'static')
 DIST = {'wide': 6.5, 'medium': 3.0, 'close': 1.6, 'xclose': 0.85, 'pov': 0.55, 'overhead': 5.0}[kind]
@@ -56,11 +81,8 @@ def subject():
     if tgt in CH:
         r = CH[tgt]; yaw = r.rotation_euler.z; F = Vector((math.sin(yaw), -math.cos(yaw), 0))
         return Vector((r.location.x, r.location.y, 1.55)), F
-    if tgt == 'hero' and 'hero' not in CH: return Vector((-2.6, -3.45, 1.55)), Vector((0, 1, 0))
-    T = {'aisle3': ((2.8, 3.0, 1.3), (0, -1, 0)), 'aisle1': ((-2.8, 3.0, 1.3), (0, -1, 0)), 'aisle2': ((0, 3.0, 1.3), (0, -1, 0)),
-         'checkout': ((-3.0, -2.4, 1.35), (0.25, -1, 0)), 'door': ((2.25, -5.3, 1.3), (0, 1, 0)), 'entrance': ((2.25, -4.8, 1.3), (0, 1, 0)),
-         'fridge': ((0, 20, 1.2), (0, -1, 0)), 'speaker': ((-0.5, -2.0, 3.85), (0.2, 1, -1.6)), 'ceiling_lights': ((0, 2.5, 3.9), (0, -1, -1.4))}
-    p, f = T.get(tgt, T['aisle3']); return Vector(p), Vector(f).normalized()
+    if tgt == 'hero' and 'hero' not in CH: return Vector((HERO_DEF[0], HERO_DEF[1], 1.55)), Vector((0, 1, 0))
+    p, f = TGT.get(tgt, TGT['aisle3']); return Vector(p), Vector(f).normalized()
 P, F = subject()
 if tgt == 'checkout' and kind in ('close', 'xclose') and 'cashier' in CH:
     r = CH['cashier']; P = Vector((r.location.x, r.location.y, 1.5)); F = Vector((0.2, -1, 0)).normalized()
@@ -89,6 +111,7 @@ def cam_at(t):
     k = 2 * math.pi * t * shot['dur']
     if move == 'shake': c += Vector((random.uniform(-1, 1), 0, random.uniform(-1, 1))) * 0.035 * d
     if move == 'handheld': c += Vector((math.sin(k * 0.7) * 0.02, 0, math.sin(k * 1.1 + 1) * 0.015))
+    if MOHSEN: c.x = max(-10.6, min(10.6, c.x)); c.y = max(0.35, min(14.6, c.y)); c.z = max(0.3, min(3.8, c.z))
     return c, look
 roll = math.radians(13) if ang == 'dutch' else 0.0
 if os.environ.get('FREESTYLE') == '1': outline(sc, float(os.environ.get("LINE", 1.8)))
@@ -102,7 +125,9 @@ for i in range(f0, min(f1, N)):
     cam.location = c; dvec = look - c; q = dvec.to_track_quat('-Z', 'Y'); e = q.to_euler(); cam.rotation_euler = e
     cam.rotation_euler.rotate_axis('Z', roll) if roll else None
     if move == 'shake': cam.rotation_euler.rotate_axis('Z', math.radians(random.uniform(-1.5, 1.5)))
-    if light == 'flicker':
+    if light == 'flicker' and MOHSEN:
+        setm.set_light_state('normal' if pattern[(i // 2) % len(pattern)] else 'blackout')
+    elif light == 'flicker':
         on = pattern[(i // 2) % len(pattern)]
         for l in LAMPS: l.data.energy = 420 if on else 15
         if lampm: lampm.node_tree.nodes['Emission'].inputs['Strength'].default_value = 6.0 if on else 0.1

@@ -1,0 +1,221 @@
+# Brightway 24h supermarket set for «One Rule» (owner: Mohsen). Blender 4.2, EEVEE + lib/toon.py.
+#   from set_supermarket import build, set_light_state, LOCS
+#   info = build(dark=False)            # builds the store, adds one Empty per screenplay location
+#   set_light_state('blackout', frame)  # 'normal' | 'dim' | 'blackout' | 'red_alarm'; keyframed if frame is given
+# Empties (exact names used in part1.yaml): entrance, door, aisle1..aisle4, checkout, fridge, freezer, speaker,
+#   ceiling_lights, backroom_door. Characters face -Y (toward the entrance) by default.
+# Geometry is merged per material with bmesh (few objects => fast build + fast EEVEE/Freestyle).
+import bpy, bmesh, math, random
+from mathutils import Vector, Matrix
+from toon import toon_mat
+
+STORE_W, STORE_D, CEIL = 22.0, 15.0, 4.0        # x: -11..11, y: 0 (glass front) .. 15 (back wall)
+SHELF_X = [-8.0, -4.0, 0.0, 4.0, 8.0]           # shelf rows; aisles run between them along +Y
+AISLE_X = {'aisle1': -6.0, 'aisle2': -2.0, 'aisle3': 2.0, 'aisle4': 6.0}
+SHELF_Y0, SHELF_Y1 = 5.0, 11.5
+LOCS = {
+    'entrance': (-6.5, 0.9, 0.0), 'door': (-6.5, 0.05, 1.2), 'checkout': (-1.0, 2.6, 0.0),
+    'fridge': (-2.0, 13.6, 0.0), 'freezer': (8.0, 13.8, 0.0), 'backroom_door': (10.0, 14.6, 0.0),
+    'speaker': (0.0, 7.5, CEIL - 0.15), 'ceiling_lights': (2.0, 7.0, CEIL - 0.05),
+}
+for _k, _x in AISLE_X.items(): LOCS[_k] = (_x, 8.0, 0.0)
+
+PALETTE = [(0.9, 0.25, 0.2), (0.95, 0.75, 0.2), (0.2, 0.55, 0.9), (0.3, 0.8, 0.4), (0.95, 0.5, 0.75),
+           (0.95, 0.95, 0.9), (0.55, 0.3, 0.8), (0.98, 0.55, 0.15), (0.1, 0.7, 0.75), (0.85, 0.1, 0.45)]
+
+class Geo:
+    """Accumulates primitives into one bmesh per material name, then emits one object each."""
+    def __init__(self): self.b = {}; self.mats = {}
+    def _bm(self, mname, mat):
+        if mname not in self.b: self.b[mname] = bmesh.new(); self.mats[mname] = mat
+        return self.b[mname]
+    def box(self, mname, mat, center, size, rz=0.0):
+        bm = self._bm(mname, mat)
+        M = Matrix.Translation(center) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((size[0], size[1], size[2], 1))
+        bmesh.ops.create_cube(bm, size=1.0, matrix=M)
+    def cyl(self, mname, mat, center, r, h, segs=12, axis='Z'):
+        bm = self._bm(mname, mat)
+        rot = Matrix.Identity(4) if axis == 'Z' else Matrix.Rotation(math.pi / 2, 4, 'Y' if axis == 'X' else 'X')
+        M = Matrix.Translation(center) @ rot
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r, depth=h, matrix=M)
+    def emit(self, coll, prefix):
+        out = {}
+        for mname, bm in self.b.items():
+            me = bpy.data.meshes.new(prefix + mname); bm.to_mesh(me); bm.free()
+            me.materials.append(self.mats[mname])
+            ob = bpy.data.objects.new(prefix + mname, me); coll.objects.link(ob); out[mname] = ob
+        self.b = {}
+        return out
+
+def _coll(name):
+    c = bpy.data.collections.get(name) or bpy.data.collections.new(name)
+    if c.name not in bpy.context.scene.collection.children: bpy.context.scene.collection.children.link(c)
+    return c
+
+_STATE = {}
+
+def build(dark=False, seed=9, products=True):
+    rng = random.Random(seed)
+    D = 0.35 if dark else 1.0           # dark mode darkens base colours (lights do the rest)
+    T = lambda name, col, **kw: toon_mat(name, tuple(c * D for c in col), **kw)
+    E = lambda name, col, s: toon_mat(name, col, emit=s)
+    room, props = _coll('set_room'), _coll('set_props')
+    g = Geo()
+    # --- floor, walls, ceiling ---
+    g.box('floor', T('floor', (0.82, 0.79, 0.72)), (0, STORE_D / 2, -0.05), (STORE_W, STORE_D, 0.1))
+    tile = T('floor_tile', (0.66, 0.62, 0.55))
+    for i in range(-11, 11):
+        for j in range(0, 15):
+            if (i + j) % 2 == 0: g.box('tile', tile, (i + 0.5, j + 0.5, 0.004), (0.98, 0.98, 0.008))
+    wall = T('wall', (0.93, 0.9, 0.83)); trim = T('trim', (0.16, 0.6, 0.55))
+    g.box('wall', wall, (0, STORE_D, CEIL / 2), (STORE_W, 0.2, CEIL))
+    g.box('wall', wall, (-STORE_W / 2, STORE_D / 2, CEIL / 2), (0.2, STORE_D, CEIL))
+    g.box('wall', wall, (STORE_W / 2, STORE_D / 2, CEIL / 2), (0.2, STORE_D, CEIL))
+    for c, s in (((0, STORE_D - 0.02, 3.3), (STORE_W, 0.22, 0.5)), ((-STORE_W / 2 + 0.02, STORE_D / 2, 3.3), (0.22, STORE_D, 0.5)), ((STORE_W / 2 - 0.02, STORE_D / 2, 3.3), (0.22, STORE_D, 0.5))):
+        g.box('trim', trim, c, s)
+    g.box('wall', wall, (0, 0, 0.3), (STORE_W, 0.2, 0.6)); g.box('wall', wall, (0, 0, CEIL - 0.5), (STORE_W, 0.2, 1.0))
+    g.box('ceiling', T('ceiling', (0.78, 0.76, 0.72)), (0, STORE_D / 2, CEIL + 0.05), (STORE_W, STORE_D, 0.1))
+    night_glass = E('night_glass', (0.03, 0.06, 0.16), 0.6)
+    g.box('glass', night_glass, (0, 0.02, 0.6 + (CEIL - 1.6) / 2), (STORE_W, 0.05, CEIL - 1.6))
+    metal = T('frame_dark', (0.24, 0.25, 0.36))
+    for x in range(-10, 11, 3): g.box('frame', metal, (x, 0, CEIL / 2), (0.12, 0.25, CEIL))
+    g.box('frame', metal, (-7.8, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-5.2, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-6.5, 0, 2.55), (2.75, 0.3, 0.2))
+    g.box('glass', night_glass, (-7.1, -0.05, 1.2), (1.15, 0.06, 2.3)); g.box('glass', night_glass, (-5.9, -0.05, 1.2), (1.15, 0.06, 2.3))
+    steel = T('steel', (0.68, 0.71, 0.74))
+    g.box('steel', steel, (-6.5, -0.12, 1.1), (2.2, 0.08, 0.08))
+    g.box('neon_open', E('neon_pink', (1.0, 0.1, 0.45), 5.0), (-2.5, 0.12, 2.8), (1.6, 0.05, 0.4))
+    # back: staff door, exit sign, freezer
+    g.box('door_grey', T('door_grey', (0.42, 0.46, 0.49)), (10.0, STORE_D - 0.12, 1.15), (1.4, 0.12, 2.3))
+    g.box('glass', night_glass, (10.0, STORE_D - 0.19, 1.7), (0.4, 0.04, 0.4))
+    g.box('exit_sign', E('exit_green', (0.1, 0.95, 0.55), 8.0), (10.0, STORE_D - 0.15, 2.7), (0.7, 0.1, 0.25))
+    g.box('red', T('red', (0.9, 0.22, 0.27)), (10.0, STORE_D - 0.13, 2.05), (0.9, 0.08, 0.2))
+    g.box('freezer', T('freezer', (0.56, 0.79, 0.9)), (8.0, STORE_D - 0.1, 1.2), (1.5, 0.14, 2.4))
+    g.box('steel', steel, (7.5, STORE_D - 0.22, 1.2), (0.1, 0.12, 0.5))
+    g.box('red', T('red', (0.9, 0.22, 0.27)), (8.0, STORE_D - 0.18, 2.1), (0.9, 0.04, 0.2))
+    # --- shelves + products ---
+    frame = T('shelf_frame', (0.24, 0.25, 0.36)); board = T('shelf_board', (0.91, 0.92, 0.94))
+    rail = T('price_rail', (1.0, 0.82, 0.4)); endcap = T('endcap', (0.9, 0.22, 0.27))
+    pm = [T(f'prod{i}', c) for i, c in enumerate(PALETTE)]; label = T('label', (0.97, 0.97, 0.97))
+    length = SHELF_Y1 - SHELF_Y0; cy = (SHELF_Y0 + SHELF_Y1) / 2; levels = [0.15, 0.6, 1.05, 1.5, 1.95]
+    for si, sx in enumerate(SHELF_X):
+        g.box('shelf_frame', frame, (sx, cy, 1.15), (0.08, length, 2.3)); g.box('shelf_frame', frame, (sx, cy, 0.075), (1.1, length, 0.15))
+        for z in levels:
+            g.box('shelf_board', board, (sx, cy, z), (1.1, length, 0.04)); g.box('price_rail', rail, (sx, cy, z - 0.045), (1.12, length, 0.05))
+        g.box('endcap', endcap, (sx, SHELF_Y0 - 0.15, 1.2), (1.2, 0.3, 2.4)); g.box('endcap', endcap, (sx, SHELF_Y1 + 0.15, 1.2), (1.2, 0.3, 2.4))
+        if not products: continue
+        for side in (-1, 1):
+            if (si == 0 and side == -1) or (si == len(SHELF_X) - 1 and side == 1): continue
+            for z in levels[:-1]:
+                y = SHELF_Y0 + 0.2
+                while y < SHELF_Y1 - 0.2:
+                    if rng.random() < 0.07: y += 0.35; continue
+                    k = rng.randrange(len(pm)); x = sx + side * rng.uniform(0.25, 0.4); z0 = z + 0.02
+                    kind = rng.random()
+                    if kind < 0.55:
+                        w, d, h = rng.uniform(0.16, 0.3), rng.uniform(0.14, 0.26), rng.uniform(0.18, 0.42)
+                        g.box(f'prod{k}', pm[k], (x, y, z0 + h / 2), (d, w, h))
+                        if rng.random() < 0.6: g.box('label', label, (x + side * (d / 2 + 0.002), y, z0 + h * 0.55), (0.004, w * 0.96, h * 0.3))
+                        y += w + 0.02
+                    else:
+                        r, h = rng.uniform(0.05, 0.08), rng.uniform(0.14, 0.34)
+                        g.cyl(f'prod{k}', pm[k], (x, y, z0 + h / 2), r, h, segs=10)
+                        y += 2 * r + 0.03
+    # hanging aisle signs
+    sign = T('aisle_sign', (0.07, 0.54, 0.7))
+    for name, x in AISLE_X.items():
+        g.box('aisle_sign', sign, (x, SHELF_Y0 + 0.5, 3.1), (1.0, 0.06, 0.45))
+        g.box('shelf_frame', frame, (x - 0.4, SHELF_Y0 + 0.5, 3.6), (0.02, 0.02, 0.6)); g.box('shelf_frame', frame, (x + 0.4, SHELF_Y0 + 0.5, 3.6), (0.02, 0.02, 0.6))
+    # --- fridges (back wall) ---
+    fbody = T('fridge_body', (0.96, 0.97, 0.98)); finner = E('fridge_inner', (0.7, 0.92, 1.0), 2.5 if not dark else 1.4)
+    fglass = T('fridge_glass', (0.62, 0.84, 0.86))
+    for x in (-8, -5, -2, 1, 4):
+        g.box('fridge_body', fbody, (x, STORE_D - 0.6, 1.25), (2.9, 1.0, 2.5))
+        g.box('fridge_inner', finner, (x, STORE_D - 1.11, 1.25), (2.7, 0.02, 2.2))
+        if products:
+            for z in (0.5, 1.0, 1.5, 2.0):
+                yy = x - 1.25
+                while yy < x + 1.25:
+                    k = rng.randrange(len(pm)); g.cyl(f'prod{k}', pm[k], (yy, STORE_D - 1.2, z + 0.14), 0.055, 0.28, segs=8); yy += rng.uniform(0.14, 0.2)
+        for dd in range(3):
+            g.box('frame', metal, (x - 1.38 + dd * 0.92, STORE_D - 1.28, 1.25), (0.05, 0.05, 2.2))  # door frames (glass left open for readability)
+            g.box('steel', steel, (x - 0.6 + dd * 0.92, STORE_D - 1.32, 1.25), (0.04, 0.06, 0.6))
+    # --- checkout ---
+    cx, cy2 = LOCS['checkout'][0], LOCS['checkout'][1]
+    g.box('counter', T('counter', (0.27, 0.48, 0.62)), (cx, cy2, 0.5), (2.6, 0.9, 1.0))
+    g.box('counter_top', T('counter_top', (0.95, 0.98, 0.93)), (cx, cy2, 1.02), (2.7, 1.0, 0.06))
+    g.box('belt', T('belt', (0.13, 0.14, 0.16)), (cx - 0.4, cy2, 1.06), (1.6, 0.5, 0.03))
+    g.box('register', T('register', (0.2, 0.23, 0.25)), (cx + 0.8, cy2, 1.2), (0.45, 0.4, 0.3))
+    g.box('register_screen', E('screen_green', (0.1, 0.9, 0.6), 3.0), (cx + 0.8, cy2 - 0.12, 1.5), (0.4, 0.04, 0.26))
+    g.box('candy', T('candy', (1.0, 0.72, 0.0)), (cx - 1.6, cy2, 0.65), (0.6, 0.4, 1.3))
+    g.cyl('steel', steel, (cx + 1.25, cy2, 1.6), 0.04, 1.2, segs=8)
+    g.box('lane_light', E('lane_yellow', (1.0, 0.82, 0.4), 4.0), (cx + 1.25, cy2, 2.3), (0.25, 0.25, 0.25))
+    # --- ceiling speaker + light panels ---
+    g.cyl('speaker', T('speaker', (0.29, 0.31, 0.34)), LOCS['speaker'], 0.28, 0.12, segs=20)
+    g.cyl('belt', T('belt', (0.13, 0.14, 0.16)), (LOCS['speaker'][0], LOCS['speaker'][1], LOCS['speaker'][2] - 0.07), 0.22, 0.02, segs=20)
+    panel_on = E('light_panel', (1.0, 1.0, 0.95), 6.0)
+    for x in (-6, -2, 2, 6):
+        for y in (2.5, 5.5, 8.5, 11.5): g.box('light_panel', panel_on, (x, y, CEIL - 0.03), (0.5, 2.2, 0.05))
+    objs = g.emit(room, 'set_')
+    # --- lights ---
+    lamps = []
+    for x in (-6, -2, 2, 6):
+        for y in (2.5, 5.5, 8.5, 11.5):
+            ld = bpy.data.lights.new(f'lamp_{x}_{y}', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 0.5; ld.size_y = 2.2
+            lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, y, CEIL - 0.15); room.objects.link(lo); lamps.append(lo)
+    nights = []
+    for i, (x, y) in enumerate(((-2, 13.0), (-6.5, 1.5), (6, 9.0))):
+        ld = bpy.data.lights.new(f'night_{i}', 'POINT'); ld.color = (0.35, 0.55, 1.0); ld.shadow_soft_size = 1.5
+        lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, y, 2.6); room.objects.link(lo); nights.append(lo)
+    sd = bpy.data.lights.new('fill_sun', 'SUN'); sd.angle = math.radians(40)
+    sun = bpy.data.objects.new('fill_sun', sd); sun.rotation_euler = (math.radians(15), math.radians(10), 0); room.objects.link(sun)
+    # --- cart prop (parked; move 'cart' empty; spin 'cart_wheel*' around local X) ---
+    cart = bpy.data.objects.new('cart', None); props.objects.link(cart); cart.location = (0, -50, 0)
+    cg = Geo()
+    cg.box('cart_basket', T('cart_basket', (0.8, 0.83, 0.86)), (0, 0, 0.75), (0.55, 0.85, 0.45)); cg.box('steel', steel, (0, 0, 0.2), (0.5, 0.8, 0.04))
+    cg.cyl('red', T('red', (0.9, 0.22, 0.27)), (0, -0.48, 1.05), 0.03, 0.6, segs=8, axis='X')
+    for o in cg.emit(props, 'cart_').values(): o.parent = cart
+    tire = T('tire', (0.1, 0.1, 0.12))
+    for i, (dx, dy) in enumerate(((-0.22, -0.35), (0.22, -0.35), (-0.22, 0.35), (0.22, 0.35))):
+        wg = Geo(); wg.cyl('tire', tire, (0, 0, 0), 0.07, 0.04, segs=12, axis='X')
+        w = list(wg.emit(props, f'cart_wheel{i}_').values())[0]; w.parent = cart; w.location = (dx, dy, 0.07)
+    # --- location empties (screenplay names) ---
+    mk = _coll('set_markers')
+    for k, v in LOCS.items():
+        e = bpy.data.objects.get(k) or bpy.data.objects.new(k, None)
+        e.location = v; e.empty_display_size = 0.3
+        if e.name not in mk.objects: mk.objects.link(e)
+    _STATE.update(lamps=lamps, nights=nights, sun=sun, panel=bpy.data.materials['light_panel'])
+    set_light_state('dim' if dark else 'normal')
+    sw = bpy.context.scene.world
+    if sw is None: sw = bpy.data.worlds.new('W'); bpy.context.scene.world = sw
+    sw.use_nodes = True; sw.node_tree.nodes['Background'].inputs[0].default_value = (0.01, 0.012, 0.03, 1)
+    return {'lamps': lamps, 'nights': nights, 'sun': sun, 'objects': objs, 'cart': cart, 'locs': dict(LOCS)}
+
+LIGHTS = {  # area lamp W, lamp colour, panel emission, night fill W, sun
+    'normal': (160, (0.92, 0.97, 1.0), 6.0, 0, 1.2),
+    'dim': (45, (1.0, 0.85, 0.7), 1.5, 50, 0.3),
+    'blackout': (0, (1, 1, 1), 0.0, 80, 0.0),
+    'red_alarm': (120, (1.0, 0.12, 0.1), 0.8, 0, 0.0),
+}
+
+def set_light_state(state, frame=None):
+    e, col, pe, nw, sw = LIGHTS[state]
+    for L in _STATE['lamps']:
+        L.data.energy = e; L.data.color = col
+        if frame is not None: L.data.keyframe_insert('energy', frame=frame); L.data.keyframe_insert('color', frame=frame)
+    for N in _STATE['nights']:
+        N.data.energy = nw
+        if frame is not None: N.data.keyframe_insert('energy', frame=frame)
+    _STATE['sun'].data.energy = sw
+    if frame is not None: _STATE['sun'].data.keyframe_insert('energy', frame=frame)
+    em = None
+    for n in _STATE['panel'].node_tree.nodes:
+        if n.type == 'EMISSION': em = n
+    if em:
+        em.inputs['Strength'].default_value = pe
+        if frame is not None: em.inputs['Strength'].keyframe_insert('default_value', frame=frame)
+
+def flicker(f0, f1, pattern=('normal', 'blackout', 'normal', 'dim', 'blackout', 'normal', 'blackout', 'dim')):
+    """Keyframe a buzz-click-click-click flicker between frames f0..f1 (CONSTANT interpolation recommended)."""
+    step = max(2, (f1 - f0) // len(pattern))
+    for j, s in enumerate(pattern): set_light_state(s, f0 + j * step)
