@@ -11,7 +11,7 @@ S = yaml.safe_load(open(ypath)); shot = next(s for s in S['shots'] if s['id'] ==
 light = shot.get('light', 'normal'); dark = light == 'blackout'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = int(os.environ.get('SAMPLES', 4))
+sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = int(os.environ.get('SAMPLES', 16))
 sc.render.resolution_x, sc.render.resolution_y = int(os.environ.get('RW', 720)), int(os.environ.get('RH', 1280))
 sc.view_settings.view_transform = 'Standard'; sc.render.fps = RFPS
 w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.01, 0.012, 0.03, 1)
@@ -76,7 +76,7 @@ if dark:
 if MOHSEN: setm.set_light_state('blackout' if dark else 'normal')
 # ---- camera
 cam_d = shot.get('cam', {}); kind = cam_d.get('shot', 'medium'); tgt = cam_d.get('target', 'aisle3'); ang = cam_d.get('angle', 'eye'); move = cam_d.get('move', 'static')
-DIST = {'wide': 6.5, 'medium': 3.0, 'close': 1.6, 'xclose': 0.85, 'pov': 0.55, 'overhead': 5.0}[kind]
+DIST = {'wide': 6.5, 'medium': 3.0, 'close': 1.6, 'xclose': 1.35, 'pov': 0.55, 'overhead': 5.0}[kind]
 def subject():
     if tgt in CH:
         r = CH[tgt]; yaw = r.rotation_euler.z; F = Vector((math.sin(yaw), -math.cos(yaw), 0))
@@ -87,7 +87,7 @@ def subject():
 P, F = subject()
 if tgt == 'checkout' and kind in ('close', 'xclose') and 'cashier' in CH:
     r = CH['cashier']; P = Vector((r.location.x, r.location.y, 1.5)); F = Vector((0.2, -1, 0)).normalized()
-bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.lens = {'wide': 20, 'medium': 26, 'close': 32, 'xclose': 40, 'pov': 24, 'overhead': 24}[kind]
+bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.lens = {'wide': 20, 'medium': 26, 'close': 32, 'xclose': 35, 'pov': 24, 'overhead': 24}[kind]
 side = Vector((-F.y, F.x, 0)).normalized() if F.length else Vector((1, 0, 0))
 random.seed(hash(sid) % 1000)
 N = max(1, round(shot['dur'] * RFPS))

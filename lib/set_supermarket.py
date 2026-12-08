@@ -57,13 +57,15 @@ _STATE = {}
 def build(dark=False, seed=9, products=True):
     rng = random.Random(seed)
     D = 0.35 if dark else 1.0           # dark mode darkens base colours (lights do the rest)
-    T = lambda name, col, **kw: toon_mat(name, tuple(c * D for c in col), **kw)
+    # palette values are authored as sRGB; toon_mat expects linear -> convert (richer, less washed-out colours)
+    lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    T = lambda name, col, **kw: toon_mat(name, tuple(lin(c) * D for c in col), **kw)
     E = lambda name, col, s: toon_mat(name, col, emit=s)
     room, props = _coll('set_room'), _coll('set_props')
     g = Geo()
     # --- floor, walls, ceiling ---
-    g.box('floor', T('floor', (0.82, 0.79, 0.72)), (0, STORE_D / 2, -0.05), (STORE_W, STORE_D, 0.1))
-    tile = T('floor_tile', (0.66, 0.62, 0.55))
+    g.box('floor', T('floor', (0.86, 0.84, 0.78)), (0, STORE_D / 2, -0.05), (STORE_W, STORE_D, 0.1))
+    tile = T('floor_tile', (0.55, 0.6, 0.66))
     for i in range(-11, 11):
         for j in range(0, 15):
             if (i + j) % 2 == 0: g.box('tile', tile, (i + 0.5, j + 0.5, 0.004), (0.98, 0.98, 0.008))
@@ -152,7 +154,7 @@ def build(dark=False, seed=9, products=True):
     # --- ceiling speaker + light panels ---
     g.cyl('speaker', T('speaker', (0.29, 0.31, 0.34)), LOCS['speaker'], 0.28, 0.12, segs=20)
     g.cyl('belt', T('belt', (0.13, 0.14, 0.16)), (LOCS['speaker'][0], LOCS['speaker'][1], LOCS['speaker'][2] - 0.07), 0.22, 0.02, segs=20)
-    panel_on = E('light_panel', (1.0, 1.0, 0.95), 6.0)
+    panel_on = E('light_panel', (0.9, 1.0, 0.93), 6.0)
     for x in (-6, -2, 2, 6):
         for y in (2.5, 5.5, 8.5, 11.5): g.box('light_panel', panel_on, (x, y, CEIL - 0.03), (0.5, 2.2, 0.05))
     objs = g.emit(room, 'set_')
@@ -161,17 +163,41 @@ def build(dark=False, seed=9, products=True):
     for x in (-6, -2, 2, 6):
         for y in (2.5, 5.5, 8.5, 11.5):
             ld = bpy.data.lights.new(f'lamp_{x}_{y}', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 0.5; ld.size_y = 2.2
+            ld.use_shadow = False   # toon look: ceiling lamps light without (noisy) soft shadows; the sun gives crisp contact shadows
             lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, y, CEIL - 0.15); room.objects.link(lo); lamps.append(lo)
     nights = []
     for i, (x, y) in enumerate(((-2, 13.0), (-6.5, 1.5), (6, 9.0))):
-        ld = bpy.data.lights.new(f'night_{i}', 'POINT'); ld.color = (0.35, 0.55, 1.0); ld.shadow_soft_size = 1.5
+        ld = bpy.data.lights.new(f'night_{i}', 'POINT'); ld.color = (0.35, 0.55, 1.0); ld.shadow_soft_size = 1.5; ld.use_shadow = False
         lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, y, 2.6); room.objects.link(lo); nights.append(lo)
-    sd = bpy.data.lights.new('fill_sun', 'SUN'); sd.angle = math.radians(40)
-    sun = bpy.data.objects.new('fill_sun', sd); sun.rotation_euler = (math.radians(15), math.radians(10), 0); room.objects.link(sun)
+    # practical glows that stay on in the dark: fridges (cold cyan), EXIT (green), street light through the glass front (blue)
+    glows = []
+    for x in (-8, -5, -2, 1, 4):
+        ld = bpy.data.lights.new(f'fridge_glow_{x}', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 2.7; ld.size_y = 2.0; ld.color = (0.55, 0.9, 1.0); ld.use_shadow = False
+        lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, STORE_D - 1.3, 1.3); lo.rotation_euler = (math.radians(90), 0, 0); room.objects.link(lo); glows.append(lo)
+    ld = bpy.data.lights.new('exit_glow', 'POINT'); ld.color = (0.15, 1.0, 0.45); ld.shadow_soft_size = 0.3
+    lo = bpy.data.objects.new('exit_glow', ld); lo.location = (10.0, STORE_D - 0.6, 2.6); room.objects.link(lo); glows.append(lo)
+    ld = bpy.data.lights.new('street_light', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 16; ld.size_y = 2.0; ld.color = (0.45, 0.6, 1.0); ld.shadow_soft_size = 0
+    lo = bpy.data.objects.new('street_light', ld); lo.location = (-2, -3.0, 3.2); lo.rotation_euler = (math.radians(-62), 0, 0); room.objects.link(lo); glows.append(lo)
+    sd = bpy.data.lights.new('fill_sun', 'SUN'); sd.angle = math.radians(3)
+    sun = bpy.data.objects.new('fill_sun', sd); sun.rotation_euler = (math.radians(25), math.radians(12), 0); room.objects.link(sun)
     # --- cart prop (parked; move 'cart' empty; spin 'cart_wheel*' around local X) ---
     cart = bpy.data.objects.new('cart', None); props.objects.link(cart); cart.location = (0, -50, 0)
     cg = Geo()
-    cg.box('cart_basket', T('cart_basket', (0.8, 0.83, 0.86)), (0, 0, 0.75), (0.55, 0.85, 0.45)); cg.box('steel', steel, (0, 0, 0.2), (0.5, 0.8, 0.04))
+    wire = T('cart_wire', (0.78, 0.8, 0.84)); t = 0.018
+    for i in range(7):   # side walls: vertical bars
+        yy = -0.42 + i * 0.14
+        for xx in (-0.27, 0.27): cg.box('cart_wire', wire, (xx, yy, 0.75), (t, t, 0.45))
+    for i in range(5):
+        xx = -0.27 + i * 0.135
+        for yy in (-0.42, 0.42): cg.box('cart_wire', wire, (xx, yy, 0.75), (t, t, 0.45))
+    for zz in (0.53, 0.75, 0.97):   # horizontal rings
+        cg.box('cart_wire', wire, (0, -0.42, zz), (0.56, t, t)); cg.box('cart_wire', wire, (0, 0.42, zz), (0.56, t, t))
+        cg.box('cart_wire', wire, (-0.27, 0, zz), (t, 0.86, t)); cg.box('cart_wire', wire, (0.27, 0, zz), (t, 0.86, t))
+    for i in range(6): cg.box('cart_wire', wire, (0, -0.42 + i * 0.168, 0.53), (0.56, t, t))   # basket floor
+    for xx in (-0.22, 0.22):   # legs + bottom tray
+        cg.box('cart_wire', wire, (xx, -0.35, 0.3), (t * 1.5, t * 1.5, 0.46)); cg.box('cart_wire', wire, (xx, 0.35, 0.3), (t * 1.5, t * 1.5, 0.46))
+    cg.box('steel', steel, (0, 0, 0.16), (0.48, 0.78, 0.02))
+    cg.box('cart_wire', wire, (0, -0.5, 0.98), (t, 0.16, t * 1.5))
     cg.cyl('red', T('red', (0.9, 0.22, 0.27)), (0, -0.48, 1.05), 0.03, 0.6, segs=8, axis='X')
     for o in cg.emit(props, 'cart_').values(): o.parent = cart
     tire = T('tire', (0.1, 0.1, 0.12))
@@ -184,22 +210,26 @@ def build(dark=False, seed=9, products=True):
         e = bpy.data.objects.get(k) or bpy.data.objects.new(k, None)
         e.location = v; e.empty_display_size = 0.3
         if e.name not in mk.objects: mk.objects.link(e)
-    _STATE.update(lamps=lamps, nights=nights, sun=sun, panel=bpy.data.materials['light_panel'])
+    _STATE.update(lamps=lamps, nights=nights, glows=glows, sun=sun, panel=bpy.data.materials['light_panel'])
     set_light_state('dim' if dark else 'normal')
     sw = bpy.context.scene.world
     if sw is None: sw = bpy.data.worlds.new('W'); bpy.context.scene.world = sw
     sw.use_nodes = True; sw.node_tree.nodes['Background'].inputs[0].default_value = (0.01, 0.012, 0.03, 1)
     return {'lamps': lamps, 'nights': nights, 'sun': sun, 'objects': objs, 'cart': cart, 'locs': dict(LOCS)}
 
-LIGHTS = {  # area lamp W, lamp colour, panel emission, night fill W, sun
-    'normal': (160, (0.92, 0.97, 1.0), 6.0, 0, 1.2),
-    'dim': (45, (1.0, 0.85, 0.7), 1.5, 50, 0.3),
-    'blackout': (0, (1, 1, 1), 0.0, 80, 0.0),
-    'red_alarm': (120, (1.0, 0.12, 0.1), 0.8, 0, 0.0),
+# 3 AM fluorescent: slightly cold and green. Blackout = dark but readable: fridges, EXIT and the street light keep silhouettes.
+LIGHTS = {  # area lamp W, lamp colour, panel emission, night fill W, sun, (fridge glow W, exit W, street W)
+    'normal': (160, (0.86, 1.0, 0.9), 6.0, 0, 1.0, (60, 15, 150)),
+    'dim': (45, (0.95, 0.9, 0.7), 1.5, 25, 0.25, (90, 30, 250)),
+    'blackout': (0, (1, 1, 1), 0.0, 20, 0.0, (140, 60, 420)),
+    'red_alarm': (120, (1.0, 0.12, 0.1), 0.8, 0, 0.0, (60, 30, 150)),
 }
 
 def set_light_state(state, frame=None):
-    e, col, pe, nw, sw = LIGHTS[state]
+    e, col, pe, nw, sw, (fw, xw, stw) = LIGHTS[state]
+    for G in _STATE.get('glows', []):
+        G.data.energy = fw if G.name.startswith('fridge') else (xw if G.name == 'exit_glow' else stw)
+        if frame is not None: G.data.keyframe_insert('energy', frame=frame)
     for L in _STATE['lamps']:
         L.data.energy = e; L.data.color = col
         if frame is not None: L.data.keyframe_insert('energy', frame=frame); L.data.keyframe_insert('color', frame=frame)
@@ -208,6 +238,13 @@ def set_light_state(state, frame=None):
         if frame is not None: N.data.keyframe_insert('energy', frame=frame)
     _STATE['sun'].data.energy = sw
     if frame is not None: _STATE['sun'].data.keyframe_insert('energy', frame=frame)
+    for mname, on in (('lane_yellow', 4.0), ('screen_green', 3.0), ('neon_pink', 5.0)):
+        m = bpy.data.materials.get(mname)
+        if not m: continue
+        for n in m.node_tree.nodes:
+            if n.type == 'EMISSION':
+                n.inputs['Strength'].default_value = 0.0 if state == 'blackout' else on
+                if frame is not None: n.inputs['Strength'].keyframe_insert('default_value', frame=frame)
     em = None
     for n in _STATE['panel'].node_tree.nodes:
         if n.type == 'EMISSION': em = n
