@@ -72,7 +72,7 @@ for p in shot.get('props') or []:
         chm.make_arm(tuple(p.get('loc', (0, 8, 1.3))), p.get('rot', 0), p.get('reach', 1.4), dark)
         if dark:   # a cold sliver of light so the pale arm reads in the blackout
             al = Vector(p.get('loc', (0, 8, 1.3))); bpy.ops.object.light_add(type='SPOT', location=(al.x + 0.6, al.y - 1.2, al.z + 1.2)); sl = bpy.context.object
-            sl.data.energy = 60; sl.data.spot_size = math.radians(25); sl.data.color = (0.75, 0.85, 1.0)
+            sl.data.energy = 160; sl.data.spot_size = math.radians(22); sl.data.color = (0.75, 0.85, 1.0)
             sl.rotation_euler = (al + Vector((0.5, 0, -0.1)) - sl.location).to_track_quat('-Z', 'Y').to_euler()
 if dark and not MOHSEN:
     bpy.ops.object.light_add(type='POINT', location=(0, 18, 1.5)); l = bpy.context.object; l.data.energy = 900; l.data.color = (0.45, 0.7, 1.0)

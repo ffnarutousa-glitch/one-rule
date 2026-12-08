@@ -234,8 +234,8 @@ shots:
     face: neutral
     at: checkout
     pos:
-    - 2.1
-    - 6.6
+    - 2.5
+    - 6.4
     - 0
     yaw: -90
   line:
@@ -254,10 +254,10 @@ shots:
   - item: stocker_arm
     loc:
     - 0.45
-    - 9.4
-    - 1.35
-    rot: 90
-    reach: 1.1
+    - 7.6
+    - 1.45
+    rot: 80
+    reach: 1.25
 - id: s10
   dur: 3.0
   cam:
