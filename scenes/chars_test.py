@@ -15,6 +15,8 @@ cast = [('hero', 'stand', 'neutral'), ('hero', 'phone', 'scared'), ('cashier', '
 for i, (who, pose, face) in enumerate(cast):
     make_char(who, pose, face, loc=(-4.2 + i * 1.4, 0, 0), dark=dark)
 make_cart(loc=(5.6, 0.2, 0), rot=30, dark=dark)
+from chars import make_arm
+make_arm(loc=(6.6, 0.8, 1.6), rot=-20, reach=1.4, dark=dark)
 bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(25))); bpy.context.object.data.energy = 3 if not dark else 0.6
 bpy.ops.object.light_add(type='AREA', location=(0, -4, 4)); l = bpy.context.object; l.data.energy = 600 if not dark else 120; l.data.size = 6; l.rotation_euler = (math.radians(45), 0, 0)
 bpy.ops.object.camera_add(location=(0.7, -9.5, 1.6), rotation=(math.radians(85), 0, 0)); sc.camera = bpy.context.object; sc.camera.data.lens = 32
