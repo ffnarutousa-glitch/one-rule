@@ -253,11 +253,11 @@ shots:
   props:
   - item: stocker_arm
     loc:
-    - 0.45
-    - 7.6
-    - 1.45
-    rot: 80
-    reach: 1.25
+    - 3.6
+    - 7.0
+    - 1.5
+    rot: -95
+    reach: 0.75
 - id: s10
   dur: 3.0
   cam:

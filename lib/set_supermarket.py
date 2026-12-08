@@ -133,7 +133,7 @@ def build(dark=False, seed=9, products=True):
         g.box('aisle_sign', sign, (x, SHELF_Y0 + 0.5, 3.1), (1.0, 0.06, 0.45))
         g.box('shelf_frame', frame, (x - 0.4, SHELF_Y0 + 0.5, 3.6), (0.02, 0.02, 0.6)); g.box('shelf_frame', frame, (x + 0.4, SHELF_Y0 + 0.5, 3.6), (0.02, 0.02, 0.6))
     # --- fridges (back wall) ---
-    fbody = T('fridge_body', (0.96, 0.97, 0.98)); finner = E('fridge_inner', (0.7, 0.92, 1.0), 2.5 if not dark else 4.5)
+    fbody = T('fridge_body', (0.96, 0.97, 0.98)); finner = E('fridge_inner', (0.7, 0.92, 1.0) if not dark else (0.1, 0.75, 0.85), 2.5 if not dark else 3.0)  # dark: saturated teal, not blown-out white
     fglass = T('fridge_glass', (0.62, 0.84, 0.86))
     for x in (-8, -5, -2, 1, 4):
         g.box('fridge_body', fbody, (x, STORE_D - 0.6, 1.25), (2.9, 1.0, 2.5))
@@ -177,10 +177,6 @@ def build(dark=False, seed=9, products=True):
     g.box('shelf_frame', frame, (-4.0, 3.6, CEIL - 0.22), (12.0, 0.015, 0.015))
     # clutter: wet-floor sign (aisle 9), stacked boxes, promo can pyramid, entrance mat, stock cart
     wet = T('wet_yellow', (1.0, 0.82, 0.1)); card = T('cardboard', (0.78, 0.6, 0.38)); tape = T('tape', (0.6, 0.45, 0.28))
-    wx, wy = AISLE_X['aisle3'] - 0.5, SHELF_Y0 + 1.2
-    g.box('wet_yellow', wet, (wx, wy - 0.12, 0.42), (0.42, 0.03, 0.88), rx=-0.28)
-    g.box('wet_yellow', wet, (wx, wy + 0.12, 0.42), (0.42, 0.03, 0.88), rx=0.28)
-    g.box('belt', T('belt', (0.13, 0.14, 0.16)), (wx, wy - 0.15, 0.5), (0.3, 0.01, 0.12), rx=-0.28)
     for (bx, by, n) in ((-9.9, 3.0, 3), (10.2, 4.5, 4), (10.1, 12.4, 2), (-10.0, 12.0, 3), (AISLE_X['aisle4'] + 0.4, SHELF_Y1 - 0.6, 2)):
         for k in range(n):
             w = 0.6 - 0.05 * (k % 2)
@@ -210,12 +206,12 @@ def build(dark=False, seed=9, products=True):
     # practical glows that stay on in the dark: fridges (cold cyan), EXIT (green), street light through the glass front (blue)
     glows = []
     for x in (-8, -5, -2, 1, 4):
-        ld = bpy.data.lights.new(f'fridge_glow_{x}', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 2.7; ld.size_y = 2.0; ld.color = (0.55, 0.9, 1.0); ld.use_shadow = False
+        ld = bpy.data.lights.new(f'fridge_glow_{x}', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 2.7; ld.size_y = 2.0; ld.color = (0.25, 0.85, 0.95); ld.use_shadow = False
         lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, STORE_D - 1.3, 1.3); lo.rotation_euler = (math.radians(90), 0, 0); room.objects.link(lo); glows.append(lo)
     ld = bpy.data.lights.new('exit_glow', 'POINT'); ld.color = (0.15, 1.0, 0.45); ld.shadow_soft_size = 0.3
     lo = bpy.data.objects.new('exit_glow', ld); lo.location = (10.0, STORE_D - 0.6, 2.6); room.objects.link(lo); glows.append(lo)
     ld = bpy.data.lights.new('street_light', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 16; ld.size_y = 2.0; ld.color = (0.45, 0.6, 1.0); ld.shadow_soft_size = 0
-    lo = bpy.data.objects.new('street_light', ld); lo.location = (-2, -3.0, 3.2); lo.rotation_euler = (math.radians(-62), 0, 0); room.objects.link(lo); glows.append(lo)
+    lo = bpy.data.objects.new('street_light', ld); lo.location = (-2, -2.5, 2.0); lo.rotation_euler = (math.radians(-98), 0, 0); room.objects.link(lo); glows.append(lo)  # aimed slightly DOWN through the glass: floor streaks, no ceiling blob
     sd = bpy.data.lights.new('fill_sun', 'SUN'); sd.angle = math.radians(3)
     sun = bpy.data.objects.new('fill_sun', sd); sun.rotation_euler = (math.radians(25), math.radians(12), 0); room.objects.link(sun)
     # --- cart prop (parked; move 'cart' empty; spin 'cart_wheel*' around local X) ---
@@ -242,6 +238,15 @@ def build(dark=False, seed=9, products=True):
     for i, (dx, dy) in enumerate(((-0.22, -0.35), (0.22, -0.35), (-0.22, 0.35), (0.22, 0.35))):
         wg = Geo(); wg.cyl('tire', tire, (0, 0, 0), 0.07, 0.04, segs=12, axis='X')
         w = list(wg.emit(props, f'cart_wheel{i}_').values())[0]; w.parent = cart; w.location = (dx, dy, 0.07)
+    # --- wet-floor sign right under the AISLE 9 sign (separate object so it can fall: set_wet_floor) ---
+    wf = bpy.data.objects.new('wet_floor', None); props.objects.link(wf)
+    wf.location = (AISLE_X['aisle3'], SHELF_Y0 + 0.5, 0.0)
+    wg = Geo()
+    wg.box('wet_yellow', wet, (0, -0.12, 0.42), (0.42, 0.03, 0.88), rx=-0.28)
+    wg.box('wet_yellow', wet, (0, 0.12, 0.42), (0.42, 0.03, 0.88), rx=0.28)
+    wg.box('belt', T('belt', (0.13, 0.14, 0.16)), (0, -0.15, 0.5), (0.3, 0.01, 0.12), rx=-0.28)
+    wg.box('belt', T('belt', (0.13, 0.14, 0.16)), (0, 0.15, 0.5), (0.3, 0.01, 0.12), rx=0.28)
+    for o in wg.emit(props, 'wet_floor_').values(): o.parent = wf
     # --- location empties (screenplay names) ---
     mk = _coll('set_markers')
     for k, v in LOCS.items():
@@ -256,6 +261,7 @@ def build(dark=False, seed=9, products=True):
             cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.size = 0.2; cu.extrude = 0.004
             t = bpy.data.objects.new(cu.name, cu); t.location = (x, yy, 3.1); t.rotation_euler = (math.pi / 2, 0, rz)
             cu.materials.append(white); room.objects.link(t)
+    _STATE['wet_floor'] = wf
     _STATE.update(lamps=lamps, nights=nights, glows=glows, sun=sun, panel=bpy.data.materials['light_panel'])
     set_light_state('dim' if dark else 'normal')
     sw = bpy.context.scene.world
@@ -302,3 +308,22 @@ def flicker(f0, f1, pattern=('normal', 'blackout', 'normal', 'dim', 'blackout', 
     """Keyframe a buzz-click-click-click flicker between frames f0..f1 (CONSTANT interpolation recommended)."""
     step = max(2, (f1 - f0) // len(pattern))
     for j, s in enumerate(pattern): set_light_state(s, f0 + j * step)
+
+def set_wet_floor(state='standing', frame=None, wobble_frames=36):
+    """'standing' under the AISLE 9 sign, or 'fallen' flat on the floor; with a frame, 'fallen' gets a slowly
+    dying rock (the sign is still moving after VINCE vanished)."""
+    wf = _STATE.get('wet_floor') or bpy.data.objects.get('wet_floor')
+    if wf is None: return
+    if state == 'standing':
+        wf.rotation_euler = (0, 0, 0); wf.location.z = 0.0
+        if frame is not None: wf.keyframe_insert('rotation_euler', frame=frame); wf.keyframe_insert('location', frame=frame)
+        return
+    wf.location.z = 0.04
+    base = math.radians(-84)
+    if frame is None:
+        wf.rotation_euler = (base, 0, 0.35); return
+    wf.keyframe_insert('location', frame=frame)
+    for k in range(0, wobble_frames + 1, 4):
+        amp = math.radians(6) * (1 - k / wobble_frames) ** 1.5
+        wf.rotation_euler = (base + amp * math.sin(k * 0.9), 0, 0.35)
+        wf.keyframe_insert('rotation_euler', frame=frame + k)
