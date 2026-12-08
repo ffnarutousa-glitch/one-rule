@@ -54,7 +54,9 @@ shots:
     offset:
     - 0.4
     - 1.5
-  note: 'Moment, not a portrait: RED in 3/4 profile toward shelf, a can in hand, another can rolling on the floor; AISLE 9 sign visible behind; ceiling < 20% of frame. Under the AISLE 9 sign (aisle3).'
+  note: 'Moment, not a portrait: RED in 3/4 profile toward shelf, a can in hand, another
+    can rolling on the floor; AISLE 9 sign visible behind; ceiling < 20% of frame.
+    Under the AISLE 9 sign (aisle3).'
 - id: s03
   dur: 3.0
   cam:
@@ -96,7 +98,8 @@ shots:
   - beep
   hud:
     time: 2:58 AM
-  note: 'Camera on the CUSTOMER side, low, close: Doris BEHIND the counter facing camera; Vince in front (back/side to camera).'
+  note: 'Camera on the CUSTOMER side, low, close: Doris BEHIND the counter facing
+    camera; Vince in front (back/side to camera).'
 - id: s03b
   dur: 1.0
   cam:
@@ -188,12 +191,12 @@ shots:
         - 0
       - - 0.47
         - 0
-      - - 0.6
-        - 70
-      - - 0.85
-        - 70
+      - - 0.58
+        - 90
+      - - 0.86
+        - 90
       - - 0.95
-        - 110
+        - 0
     yaw: 0
   line:
     who: stranger
@@ -311,7 +314,8 @@ shots:
   - click
   hud:
     time: 3:00 AM
-  note: 'Lights flicker ON FACES: Doris goes perfectly still, eyes closed; Red copies her a beat late.'
+  note: 'Lights flicker ON FACES: Doris goes perfectly still, eyes closed; Red copies
+    her a beat late.'
   props:
   - item: wet_floor
     state: standing
@@ -381,8 +385,11 @@ shots:
   hud:
     time: 3:00 AM
     dark: 5
-  note: 'READABLE darkness: blue/pink grade; Vince silhouette crosses in front of the fridge glow L->R; in the last second a pale long arm slides out between shelves behind him. Audio (Mahsa): footsteps
-    L->R, squeak closer, a cut-off "Hey—", then heartbeat. Optional: a tiny eye-glint from DORIS for <1s (keep subtle). Under the AISLE 9 sign (aisle3).'
+  note: 'READABLE darkness: blue/pink grade; Vince silhouette crosses in front of
+    the fridge glow L->R; in the last second a pale long arm slides out between shelves
+    behind him. Audio (Mahsa): footsteps L->R, squeak closer, a cut-off "Hey—", then
+    heartbeat. Optional: a tiny eye-glint from DORIS for <1s (keep subtle). Under
+    the AISLE 9 sign (aisle3).'
   props:
   - item: wet_floor
     state: standing
@@ -434,7 +441,9 @@ shots:
   hud:
     time: 3:00 AM
     dark: 0
-  note: 'Hidden clue: in total darkness only DORIS''s glasses/eyes glint, perfectly still. 0.5s, no caption, no sound change (heartbeat continues). Right before lights snap back.'
+  note: 'Hidden clue: in total darkness only DORIS''s glasses/eyes glint, perfectly
+    still. 0.5s, no caption, no sound change (heartbeat continues). Right before lights
+    snap back.'
 - id: s11
   dur: 3.0
   cam:
@@ -456,7 +465,8 @@ shots:
   - cart_squeak_once
   hud:
     time: 3:01 AM
-  note: 'Wet Floor sign under AISLE 9 has fallen and is still rocking: the only trace of Vince besides his cart.'
+  note: 'Wet Floor sign under AISLE 9 has fallen and is still rocking: the only trace
+    of Vince besides his cart.'
 - id: s12
   dur: 4.0
   cam:
@@ -557,7 +567,8 @@ shots:
   - buzz_phone
   hud:
     time: 3:01 AM
-  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of head.'
+  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of
+    head.'
   props:
   - item: wet_floor
     state: fallen
@@ -582,7 +593,8 @@ shots:
   - buzz_phone
   hud:
     time: 3:01 AM
-  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of head.'
+  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of
+    head.'
   props:
   - item: wet_floor
     state: fallen
@@ -621,7 +633,8 @@ shots:
     spin_wheel: true
   - item: wet_floor
     state: fallen
-  note: Vince's empty cart by the doors, one wheel slowly spinning by itself while the lights start to buzz again.
+  note: Vince's empty cart by the doors, one wheel slowly spinning by itself while
+    the lights start to buzz again.
 - id: s16
   dur: 7.0
   cam:
@@ -643,7 +656,8 @@ shots:
   sfx:
   - buzz
   - cart_squeak_once
-  note: Card overlay over the flickering aisle for 4s, then King full-screen card (v2_vote_card_p1.png) for the LAST 3s. PA line must finish BEFORE this shot.
+  note: Card overlay over the flickering aisle for 4s, then King full-screen card
+    (v2_vote_card_p1.png) for the LAST 3s. PA line must finish BEFORE this shot.
   props:
   - item: wet_floor
     state: fallen
