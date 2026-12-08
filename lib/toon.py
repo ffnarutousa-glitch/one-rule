@@ -1,7 +1,9 @@
 # Toon helpers for Blender 4.2 (EEVEE): flat 3-step shading + Freestyle outline.
 import bpy, math
+SHADOW = 0.45   # shot.py sets 0.05 in blackout so only real lights shape the frame
 
-def toon_mat(name, color, shadow=0.45, emit=0.0):
+def toon_mat(name, color, shadow=None, emit=0.0):
+    if shadow is None: shadow = SHADOW
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree; nt.nodes.clear()
@@ -13,7 +15,7 @@ def toon_mat(name, color, shadow=0.45, emit=0.0):
     s2r = nt.nodes.new('ShaderNodeShaderToRGB')
     ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'CONSTANT'
     e = ramp.color_ramp.elements
-    e[0].position = 0.0; e[0].color = (shadow, shadow, shadow * 1.08, 1)
+    e[0].position = 0.0; e[0].color = (shadow, shadow, shadow * 1.08, 1) if SHADOW > 0.2 else (shadow * 0.6, shadow * 0.8, shadow * 2.2, 1)
     e[1].position = 0.18; e[1].color = (0.8, 0.8, 0.82, 1)
     e3 = e.new(0.55); e3.color = (1, 1, 1, 1)
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'

@@ -5,6 +5,7 @@ out = []
 for s in S['shots']:
     if only and s['id'] not in only.split(','): continue
     n = max(1, round(s['dur'] * fps))
+    if maxf < 0: out.append({'shot': s['id'], 'f0': n // 2, 'f1': n // 2 + 1}); continue
     if maxf: n = min(n, maxf)
     for a in range(0, n, chunk): out.append({'shot': s['id'], 'f0': a, 'f1': min(n, a + chunk)})
 print(json.dumps(out))

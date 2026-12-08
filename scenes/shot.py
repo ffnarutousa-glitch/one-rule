@@ -9,6 +9,7 @@ ypath, sid, f0, f1, outdir = a[0], a[1], int(a[2]), int(a[3]), a[4]
 RFPS = int(os.environ.get('RFPS', 15))
 S = yaml.safe_load(open(ypath)); shot = next(s for s in S['shots'] if s['id'] == sid)
 light = shot.get('light', 'normal'); dark = light == 'blackout'
+import toon; toon.SHADOW = 0.05 if dark else 0.45
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = int(os.environ.get('SAMPLES', 16))
@@ -101,8 +102,8 @@ def cam_at(t):
     c = P + Ff * d + side * (0.12 * d)
     if kind == 'pov' and 'hero' in CH:
         r = CH['hero']; yaw = r.rotation_euler.z; hf = Vector((math.sin(yaw), -math.cos(yaw), 0))
-        c = Vector((r.location.x, r.location.y, 1.62)) + hf * 0.28
-        look = Vector((r.location.x, r.location.y, 0.95)) + hf * 0.75
+        c = Vector((r.location.x, r.location.y, 1.78)) + hf * 0.08
+        look = Vector((r.location.x, r.location.y, 1.2)) + hf * 1.4
     else:
         look = P.copy()
         if tgt not in ('speaker', 'ceiling_lights'):
