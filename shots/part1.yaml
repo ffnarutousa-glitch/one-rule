@@ -34,11 +34,11 @@ shots:
     at: aisle3
     pose: stock
     face: neutral
-    yaw: 35
+    yaw: -70
     anim:
       look:
-      - 0
-      - -35
+      - 25
+      - -15
       state: talk
   line:
     who: hero
@@ -52,7 +52,7 @@ shots:
   - item: wet_floor
     state: standing
     offset:
-    - 0.6
+    - 0.4
     - 1.5
   note: 'Moment, not a portrait: RED in 3/4 profile toward shelf, a can in hand, another can rolling on the floor; AISLE 9 sign visible behind; ceiling < 20% of frame. Under the AISLE 9 sign (aisle3).'
 - id: s03

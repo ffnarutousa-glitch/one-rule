@@ -151,14 +151,9 @@ if os.environ.get('FREESTYLE') == '1': outline(sc, float(os.environ.get("LINE", 
 else:
     st = join_static(); hull_outline([st] if st else [], 0.02)
     hull_outline([o for o in bpy.data.objects if o.type == 'MESH' and o.parent is not None], 0.012)
-# ---- mood (Mohsen set v12): rim light per character, bloom/vignette, light haze, Aisle 9 lamp stutter
-if hasattr(setm, 'add_rim'):
-    c0, l0 = cam_at(0.5); cam.location = c0; cam.rotation_euler = (l0 - c0).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update()
-    rim_col = tuple(shot.get('rim', (0.3, 0.9, 0.9) if dark else ((1.0, 0.35, 0.6) if sid == 's05' else (0.45, 0.8, 1.0))))
-    for w_, o_ in CH.items(): setm.add_rim(o_, cam, color=rim_col, power=(300.0 if dark else float(os.environ.get('RIM', 2000))), name=f'rim_{w_}')
-if hasattr(setm, 'add_post'): setm.add_post(sc, bloom=0.45, vignette=0.15)
-if hasattr(setm, 'add_haze') and os.environ.get('HAZE', '1') == '1': setm.add_haze(0.006 if not dark else 0.01)
-if hasattr(setm, 'aisle9_flicker') and light == 'normal' and tgt in ('aisle3',): setm.aisle9_flicker(1, N + 1, seed=hash(sid) % 97)
+# ---- mood: Mohsen's set_mood (rim + key per character, Aisle-9 stutter, cascade, haze). Bloom/vignette come from Mahsa's grade in post.
+c0, l0 = cam_at(0.5); cam.location = c0; cam.rotation_euler = (l0 - c0).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update()
+if hasattr(setm, 'set_mood'): setm.set_mood(shot, cam, CH, 1, N + 1, post=False)
 # ---- character animation (chars.animate from King's chars v7; guarded so older chars still render)
 import json as _json
 try: MOUTH = _json.load(open(os.path.join(os.path.dirname(ypath), 'part1_mouth.json'))).get(sid, {})
