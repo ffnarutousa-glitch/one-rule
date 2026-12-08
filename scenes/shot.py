@@ -172,9 +172,18 @@ def animate_chars(i):
             if 0 < k < 1 and an.get('face_path', True): o.rotation_euler.z = math.atan2(-(wp[2] - wp[0]), (wp[3] - wp[1])) + math.pi
         lk = an.get('look')              # [deg0, deg1] head turn over the shot
         if lk: look = lk[0] + (lk[1] - lk[0]) * u
+        kl = an.get('looks')            # keyframes [[fraction, deg], ...], linear between
+        if kl:
+            look = kl[0][1]
+            for (ua, da), (ub, db) in zip(kl, kl[1:]):
+                if ua <= u <= ub: look = da + (db - da) * (u - ua) / max(1e-3, ub - ua)
+            if u > kl[-1][0]: look = kl[-1][1]
         mouth = float(MOUTH.get(w, {}).get(str(i), 0.0))
         if hasattr(chm, 'animate'):
-            try: chm.animate(o, ts, mouth=mouth, walk=walk, look=look, state=an.get('state', 'idle'))
+            st = an.get('state', 'idle')
+            for uu, ss in an.get('states', []):   # timeline: [[fraction_of_shot, state], ...]
+                if u >= uu: st = ss
+            try: chm.animate(o, ts, mouth=mouth, walk=walk, look=look, state=st)
             except TypeError: chm.animate(o, ts, mouth=mouth, walk=walk, look=look)
 LAMPS = [o for o in bpy.data.objects if o.name.startswith('lampL')]
 pattern = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0]
