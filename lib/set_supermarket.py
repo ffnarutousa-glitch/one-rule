@@ -59,7 +59,11 @@ def build(dark=False, seed=9, products=True):
     D = 0.35 if dark else 1.0           # dark mode darkens base colours (lights do the rest)
     # palette values are authored as sRGB; toon_mat expects linear -> convert (richer, less washed-out colours)
     lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-    T = lambda name, col, **kw: toon_mat(name, tuple(lin(c) * D for c in col), **kw)
+    # in the dark the toon ramp floor must be near black, otherwise surfaces stay half-lit with no light at all
+    SH = 0.05 if dark else 0.45
+    def T(name, col, **kw):
+        kw.setdefault('shadow', SH)
+        return toon_mat(name, tuple(lin(c) * (0.6 if dark else 1.0) for c in col), **kw)
     E = lambda name, col, s: toon_mat(name, col, emit=s)
     room, props = _coll('set_room'), _coll('set_props')
     g = Geo()

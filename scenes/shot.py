@@ -77,7 +77,7 @@ if dark:
 if MOHSEN: setm.set_light_state('blackout' if dark else 'normal')
 # ---- camera
 cam_d = shot.get('cam', {}); kind = cam_d.get('shot', 'medium'); tgt = cam_d.get('target', 'aisle3'); ang = cam_d.get('angle', 'eye'); move = cam_d.get('move', 'static')
-DIST = {'wide': 6.5, 'medium': 3.0, 'close': 1.6, 'xclose': 1.35, 'pov': 0.55, 'overhead': 5.0}[kind]
+DIST = {'wide': 6.5, 'medium': 3.0, 'close': 2.0, 'xclose': 1.35, 'pov': 0.55, 'overhead': 5.0}[kind]
 def subject():
     if tgt in CH:
         r = CH[tgt]; yaw = r.rotation_euler.z; F = Vector((math.sin(yaw), -math.cos(yaw), 0))
@@ -102,8 +102,10 @@ def cam_at(t):
     c = P + Ff * d + side * (0.12 * d)
     if kind == 'pov' and 'hero' in CH:
         r = CH['hero']; yaw = r.rotation_euler.z; hf = Vector((math.sin(yaw), -math.cos(yaw), 0))
-        c = Vector((r.location.x, r.location.y, 1.78)) + hf * 0.08
-        look = Vector((r.location.x, r.location.y, 1.2)) + hf * 1.4
+        hd = bpy.data.objects.get(r.name + '_head')
+        hp = hd.matrix_world.translation.copy() if hd else Vector((r.location.x, r.location.y, 1.7))
+        c = hp + hf * 0.12 + Vector((0, 0, 0.02))
+        look = Vector((r.location.x, r.location.y, 1.05)) + hf * 1.6
     else:
         look = P.copy()
         if tgt not in ('speaker', 'ceiling_lights'):
@@ -116,6 +118,18 @@ def cam_at(t):
     if MOHSEN: c.x = max(-10.6, min(10.6, c.x)); c.y = max(0.35, min(14.6, c.y)); c.z = max(0.3, min(3.8, c.z))
     return c, look
 roll = math.radians(13) if ang == 'dutch' else 0.0
+bpy.context.view_layer.update()
+if kind == 'pov' and 'hero' in CH:
+    hd = bpy.data.objects.get(CH['hero'].name + '_head')
+    def _hide(o):
+        o.hide_render = True
+        for ch in o.children: _hide(ch)
+    if hd: _hide(hd)
+if dark and 'stranger' in CH:
+    c0, _ = cam_at(0.5); sp = CH['stranger'].location; away = (Vector((sp.x, sp.y, 0)) - Vector((c0.x, c0.y, 0))).normalized()
+    bpy.ops.object.light_add(type='AREA', location=(sp.x + away.x * 1.6, sp.y + away.y * 1.6, 1.4)); rl = bpy.context.object
+    rl.data.energy = 260; rl.data.size = 1.6; rl.data.color = (0.25, 0.95, 0.9); rl.data.use_shadow = False
+    rl.rotation_euler = (-away).to_track_quat('-Z', 'Y').to_euler()
 if os.environ.get('FREESTYLE') == '1': outline(sc, float(os.environ.get("LINE", 1.8)))
 else:
     st = join_static(); hull_outline([st] if st else [], 0.02)
