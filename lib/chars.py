@@ -24,6 +24,7 @@ DK = 0.45
 
 def _m(name, col, dark, **kw):
     c = tuple(x * DK for x in col) if dark else col
+    if dark: kw.setdefault('shadow', 0.05)
     return toon_mat(f'{name}{"_d" if dark else ""}', c, **kw)
 
 def _add(o, parent, mat):
@@ -81,7 +82,7 @@ FACES = {  # pupil r, eye openness, mouth (w, h), brow (inner lift, outer lift, 
     'happy':   (0.062, 1.0,  (1.1, 0.5),  (0.02, 0.02, 0),   0.0),
 }
 
-def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=False, name=None):
+def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=False, name=None, glasses=True):
     who = {'doris': 'cashier', 'vince': 'stranger', 'pip': 'kid', 'red': 'hero'}.get(who.lower(), who.lower())
     lk, P = LOOK[who], POSES.get(pose, POSES['stand'])
     pr, open_, mouth, brow, lid = FACES.get(face, FACES['neutral'])
@@ -102,7 +103,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     for i, (fx, fy, fz) in enumerate(P['legs']):
         hx = -0.11 if i == 0 else 0.11
         _limb(root, (hx, 0, hip), (fx, fy, fz + 0.07), 0.085, legs, f'{root.name}_leg{i}')
-        _box(root, (fx, fy - 0.06, fz + 0.04), (0.16, 0.26, 0.09), shoe, name=f'{root.name}_shoe{i}')
+        _sph(root, (fx, fy - 0.07, fz + 0.06), 0.1, shoe, (0.85, 1.45, 0.62), f'{root.name}_shoe{i}')
+        _sph(root, (fx, fy - 0.07, fz + 0.025), 0.1, _m('sole', (0.92, 0.92, 0.9), dark), (0.88, 1.5, 0.3), f'{root.name}_sole{i}')
     # torso
     if who == 'stranger':
         _sph(up, (0, 0, 0.36), 0.3, top, (0.82, 0.62, 1.38), 'torso')
@@ -120,11 +122,19 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     for i, (ax, ay, az) in enumerate(P['arms']):
         sx = -0.27 if i == 0 else 0.27
         _limb(up, (sx, 0, 0.52), (ax, ay, az - hip), 0.07, top, f'{root.name}_arm{i}')
-        _sph(up, (ax, ay, az - hip), 0.075, skin, name=f'{root.name}_hand{i}')
+        hx_, hy_, hz_ = ax, ay, az - hip
+        _sph(up, (hx_, hy_, hz_ - 0.03), 0.075, skin, (0.85, 0.7, 1.25), f'{root.name}_hand{i}')
+        _sph(up, (hx_ + (0.06 if i == 0 else -0.06), hy_ - 0.02, hz_ + 0.0), 0.03, skin, (1, 1, 1.5), f'{root.name}_thumb{i}')
+        _cyl(up, (hx_, hy_, hz_ + 0.04), 0.078, 0.05, top, name=f'{root.name}_cuff{i}')
     if pose == 'phone':
         hx, hy, hz = P['arms'][1]
         _box(up, (hx, hy - 0.04, hz - hip + 0.05), (0.09, 0.02, 0.17), black, name='phone')
         _box(up, (hx, hy - 0.052, hz - hip + 0.05), (0.075, 0.005, 0.14), toon_mat('screen', (0.55, 0.8, 1.0), emit=3.0), name='screen')
+    _cyl(up, (0, 0, 0.72), 0.11, 0.18, skin, name='neck')
+    if who == 'hero':  # hoodie hood lying on the shoulders + drawstrings
+        bpy.ops.mesh.primitive_torus_add(location=(0, 0.04, 0.68), major_radius=0.2, minor_radius=0.075, major_segments=32, minor_segments=10)
+        t = bpy.context.object; t.name = 'hood'; t.rotation_euler = (R(-12), 0, 0); bpy.ops.object.shade_smooth(); _add(t, up, top)
+        for e in (-1, 1): _limb(up, (e * 0.06, -0.2, 0.66), (e * 0.07, -0.25, 0.45), 0.012, _m('string', (0.95, 0.95, 0.92), dark), 'string')
     # head group (turnable)
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=(0, 0, 0)); hd = bpy.context.object; hd.name = root.name + '_head'
     hd.parent = up; hd.location = (0, 0, 0.98); hd.rotation_euler = (0, 0, R(P['turn']))
@@ -157,7 +167,7 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         hair = _m('hair_c', lk['hair'], dark)
         _sph(hd, (0, 0.12, 0.12), 0.35, hair, (1.04, 0.9, 0.82), 'hair')
         _sph(hd, (0, 0.26, 0.34), 0.14, hair, name='bun')
-        for ex in (-1, 1):
+        for ex in ((-1, 1) if glasses else ()):
             _cyl(hd, (ex * 0.135, -0.37, -0.03), 0.1, 0.012, toon_mat('glass', (0.7, 0.85, 0.9)), (R(90), 0, 0), 'lens', verts=20)
     elif who == 'stranger':  # slicked hair, side part
         _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_v', lk['hair'], dark), (1.03, 0.95, 0.68), 'hair')
@@ -199,4 +209,21 @@ def make_cart(loc=(0, 0, 0), rot=0, dark=False, spin_wheel=False, name='cart'):
         w.keyframe_insert('rotation_euler', index=0, frame=sc.frame_end)
         for fc in (w.animation_data.action.fcurves if w.animation_data else []):
             for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
+    return root
+
+
+def make_arm(loc=(0, 0, 0), rot=0, reach=1.6, dark=True, name='stocker_arm'):
+    """THE STOCKER: one long pale arm reaching out between shelves, long thin fingers. Never show more than this.
+    root at the shoulder (put it inside a shelf gap); arm extends along local -Y by `reach` metres, slightly drooping."""
+    bpy.ops.object.empty_add(type='PLAIN_AXES', location=_resolve(loc)); root = bpy.context.object; root.name = name
+    root.rotation_euler = (0, 0, R(rot))
+    pale = toon_mat('stocker' + ('_d' if dark else ''), (0.82, 0.84, 0.9), shadow=0.05 if dark else 0.45, emit=0.0)
+    elbow = (0.03, -reach * 0.55, -0.08); wrist = (0.0, -reach, -0.22)
+    _limb(root, (0, 0, 0), elbow, 0.045, pale, 'upper')
+    _limb(root, elbow, wrist, 0.035, pale, 'fore')
+    _sph(root, (wrist[0], wrist[1] - 0.06, wrist[2]), 0.05, pale, (1.1, 1.4, 0.5), 'palm')
+    for k, fx in enumerate((-0.05, -0.017, 0.017, 0.05)):  # four long fingers, curled down at the tips
+        base = (fx, wrist[1] - 0.1, wrist[2]); mid = (fx * 1.4, wrist[1] - 0.32, wrist[2] - 0.03); tip = (fx * 1.5, wrist[1] - 0.42, wrist[2] - 0.13)
+        _limb(root, base, mid, 0.011, pale, f'f{k}a'); _limb(root, mid, tip, 0.009, pale, f'f{k}b')
+    _limb(root, (-0.06, wrist[1] - 0.05, wrist[2]), (-0.14, wrist[1] - 0.2, wrist[2] - 0.05), 0.011, pale, 'thumb')
     return root
