@@ -1,4 +1,4 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.2 (animate, loud VINCE suit)
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.3 (animate, loud VINCE suit)
 # animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
 #   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
@@ -82,7 +82,7 @@ FACES = {  # pupil r, eye openness, mouth (w, h), brow (inner lift, outer lift, 
     'scared':  (0.048, 1.15, (0.7, 0.9),  (0.06, -0.01, 18), 0.0),
     'shocked': (0.036, 1.3,  (0.9, 1.5),  (0.09, 0.07, 6),   0.0),
     'calm':    (0.052, 0.95, (1.0, 0.1), (-0.02, -0.02, 0), 0.55),   # DORIS: too calm, half-lidded
-    'smug':    (0.062, 1.0,  (1.1, 0.25), (-0.03, 0.03, -14), 0.2),   # VINCE: arrogant
+    'smug':    (0.062, 1.0,  (1.1, 0.25), (-0.04, 0.03, -18), 0.0),   # VINCE: arrogant (no lids: low lids poked through his hair)
     'happy':   (0.062, 1.0,  (1.1, 0.5),  (0.02, 0.02, 0),   0.0),
 }
 
