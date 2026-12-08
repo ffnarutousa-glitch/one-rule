@@ -1,0 +1,381 @@
+# PART 1 "The Doors" v2 (after King review: vote card LAST, vote by comments)
+meta:
+  title: PART 1 · The Doors
+  fps: 30
+  aspect: '9:16'
+shots:
+- id: s01
+  dur: 2.5
+  cam:
+    shot: wide
+    target: aisle3
+    angle: eye
+    move: push_in
+  light: normal
+  chars: []
+  sfx:
+  - hum
+  - rain
+  hud:
+    time: 2:58 AM
+  title: 3:00 AM · BRIGHTWAY · OPEN 24 HOURS
+- id: s02
+  dur: 2.5
+  cam:
+    shot: medium
+    target: aisle3
+    angle: eye
+    move: handheld
+  light: normal
+  chars:
+  - who: hero
+    at: aisle3
+    pose: stand
+    face: neutral
+  line:
+    who: hero
+    text: Third night. Easy money.
+  sfx:
+  - hum
+  - can_roll
+  hud:
+    time: 2:58 AM
+- id: s03
+  dur: 3.0
+  cam:
+    shot: medium
+    target: checkout
+    angle: eye
+    move: pan_right
+  light: normal
+  chars:
+  - who: stranger
+    at: checkout
+    pose: stand
+    face: neutral
+  - who: cashier
+    at: checkout
+    pose: stand
+    face: neutral
+  props:
+  - item: cart
+    at: checkout
+  line:
+    who: stranger
+    text: Can you go any slower?
+  sfx:
+  - beep
+  hud:
+    time: 2:58 AM
+- id: s03b
+  dur: 1.0
+  cam:
+    shot: close
+    target: checkout
+    angle: eye
+    move: static
+  light: normal
+  chars:
+  - who: cashier
+    at: checkout
+    pose: stand
+    face: neutral
+  line:
+    who: cashier
+    text: Yes.
+  hud:
+    time: 2:58 AM
+- id: s04
+  dur: 3.0
+  cam:
+    shot: wide
+    target: door
+    angle: low
+    move: push_in
+  light: normal
+  chars: []
+  line:
+    who: speaker
+    text: The store is now closed.
+    label: ON THE SPEAKER
+  sfx:
+  - chime
+  - door_jam
+  hud:
+    time: 2:59 AM
+- id: s05
+  dur: 3.0
+  cam:
+    shot: medium
+    target: door
+    angle: eye
+    move: shake
+  light: normal
+  chars:
+  - who: stranger
+    at: entrance
+    pose: stand
+    face: shocked
+  line:
+    who: stranger
+    text: It's a 24-hour store!
+  sfx:
+  - kick
+  - door_jam
+  hud:
+    time: 2:59 AM
+- id: s06
+  dur: 3.0
+  cam:
+    shot: close
+    target: checkout
+    angle: dutch
+    move: push_in
+  light: normal
+  chars:
+  - who: cashier
+    at: checkout
+    pose: stand
+    face: neutral
+  line:
+    who: cashier
+    text: When the lights flicker… don't move.
+  sfx:
+  - hum
+  hud:
+    time: 2:59 AM
+- id: s07
+  dur: 2.0
+  cam:
+    shot: close
+    target: hero
+    angle: eye
+    move: static
+  light: normal
+  chars:
+  - who: hero
+    at: checkout
+    pose: stand
+    face: neutral
+  line:
+    who: hero
+    text: Store policy?
+  hud:
+    time: 2:59 AM
+- id: s08
+  dur: 2.0
+  cam:
+    shot: close
+    target: ceiling_lights
+    angle: low
+    move: static
+  light: flicker
+  chars: []
+  sfx:
+  - buzz
+  - click
+  - click
+  - click
+  hud:
+    time: 3:00 AM
+- id: s09
+  dur: 5.0
+  cam:
+    shot: wide
+    target: checkout
+    angle: high
+    move: push_in
+  light: blackout
+  chars:
+  - who: hero
+    at: checkout
+    pose: stand
+    face: scared
+  - who: cashier
+    at: checkout
+    pose: stand
+    face: neutral
+  - who: stranger
+    at: aisle2
+    pose: run
+    face: neutral
+  line:
+    who: stranger
+    text: This is ridiculous.
+  sfx:
+  - footsteps
+  - cart_squeak_far
+  - cart_squeak_near
+  hud:
+    time: 3:00 AM
+    dark: 5
+- id: s10
+  dur: 3.0
+  cam:
+    shot: xclose
+    target: hero
+    angle: eye
+    move: static
+  light: blackout
+  chars:
+  - who: hero
+    at: checkout
+    pose: stand
+    face: scared
+  sfx:
+  - silence_roomtone
+  hud:
+    time: 3:00 AM
+    dark: 2
+- id: s11
+  dur: 3.0
+  cam:
+    shot: wide
+    target: door
+    angle: eye
+    move: static
+  light: normal
+  chars: []
+  props:
+  - item: cart
+    at: entrance
+    spin_wheel: true
+  sfx:
+  - lights_on
+  - cart_squeak_once
+  hud:
+    time: 3:01 AM
+- id: s12
+  dur: 3.0
+  cam:
+    shot: close
+    target: hero
+    angle: eye
+    move: push_in
+  light: normal
+  chars:
+  - who: hero
+    at: checkout
+    pose: look_back
+    face: shocked
+  line:
+    who: hero
+    text: Where's the suit guy?
+  hud:
+    time: 3:01 AM
+- id: s13
+  dur: 3.0
+  cam:
+    shot: close
+    target: checkout
+    angle: dutch
+    move: static
+  light: normal
+  chars:
+  - who: cashier
+    at: checkout
+    pose: stand
+    face: neutral
+  line:
+    who: cashier
+    text: He moved.
+  sfx:
+  - beep
+  - beep
+  hud:
+    time: 3:01 AM
+- id: s13b
+  dur: 2.0
+  cam:
+    shot: close
+    target: speaker
+    angle: low
+    move: static
+  light: normal
+  chars: []
+  line:
+    who: speaker
+    text: Thank you for shopping.
+    label: ON THE SPEAKER
+  hud:
+    time: 3:01 AM
+- id: s14
+  dur: 4.0
+  cam:
+    shot: pov
+    target: hero
+    angle: eye
+    move: handheld
+  light: normal
+  chars:
+  - who: hero
+    at: checkout
+    pose: phone
+    face: scared
+  line:
+    who: phone
+    text: you still at the store?
+    label: MARCO · NIGHT MGR · 3:01 AM
+  sfx:
+  - buzz_phone
+  hud:
+    time: 3:01 AM
+- id: s15
+  dur: 4.0
+  cam:
+    shot: pov
+    target: hero
+    angle: eye
+    move: handheld
+  light: normal
+  chars:
+  - who: hero
+    at: checkout
+    pose: phone
+    face: shocked
+  line:
+    who: phone
+    text: how many of you are there
+    label: MARCO · NIGHT MGR · 3:01 AM
+  sfx:
+  - buzz_phone
+  hud:
+    time: 3:01 AM
+- id: s17
+  dur: 4.0
+  cam:
+    shot: close
+    target: ceiling_lights
+    angle: low
+    move: push_in
+  light: flicker
+  chars: []
+  line:
+    who: speaker
+    text: Please… stay a while.
+    label: ON THE SPEAKER
+  sfx:
+  - buzz
+  hud:
+    time: 3:02 AM
+- id: s16
+  dur: 7.0
+  cam:
+    shot: wide
+    target: aisle3
+    angle: eye
+    move: static
+  light: flicker
+  chars: []
+  card:
+    title: WHAT WOULD YOU DO?
+    options:
+    - HIDE IN THE FREEZER
+    - STAY AT THE REGISTER
+    costs:
+    - Out of sight. But Doris said never.
+    - Lights stay on. But you're next to Doris.
+    footer: COMMENT FREEZER OR REGISTER · PART 2 IN 48H
+  sfx:
+  - buzz
+  - cart_squeak_once
