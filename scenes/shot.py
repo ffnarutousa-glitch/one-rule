@@ -132,17 +132,13 @@ def cam_at(t):
     if MOHSEN: c.x = max(-10.6, min(10.6, c.x)); c.y = max(0.35, min(14.6, c.y)); c.z = max(0.3, min(3.8, c.z))
     if cam_d.get('pos'): c = Vector(cam_d['pos']) + (Vector(cam_d['pos_end']) - Vector(cam_d['pos'])) * t if cam_d.get('pos_end') else Vector(cam_d['pos'])
     if cam_d.get('look'): look = Vector(cam_d['look'])
-    pth = cam_d.get('path')   # [[u, [x,y,z], [lx,ly,lz]], ...] camera keys over the shot, smoothstep between keys
-    if pth:
-        ks = sorted(pth, key=lambda k: k[0])
-        if t <= ks[0][0]: c, look = Vector(ks[0][1]), Vector(ks[0][2])
-        elif t >= ks[-1][0]: c, look = Vector(ks[-1][1]), Vector(ks[-1][2])
-        else:
-            for a, b in zip(ks, ks[1:]):
-                if a[0] <= t <= b[0]:
-                    w = (t - a[0]) / max(1e-6, b[0] - a[0]); w = w * w * (3 - 2 * w)
-                    c = Vector(a[1]).lerp(Vector(b[1]), w); look = Vector(a[2]).lerp(Vector(b[2]), w); break
     return c, look
+# door glass: no self-emission so the parking lot shows through (override until set fixes it)
+_dg = bpy.data.materials.get('door_glass')
+if _dg and _dg.use_nodes:
+    for _n in _dg.node_tree.nodes:
+        if 'Emission Strength' in _n.inputs: _n.inputs['Emission Strength'].default_value = 0.0
+        elif _n.type == 'EMISSION': _n.inputs['Strength'].default_value = 0.0
 # rain costs ~10x render time: remove it (before static meshes are joined) unless the shot asks for rain: true
 if os.environ.get('NORAIN') == '1' or not shot.get('rain', False):
     for _o in [o for o in bpy.data.objects if o.name.startswith('rain')]: bpy.data.objects.remove(_o, do_unlink=True)
