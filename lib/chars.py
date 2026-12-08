@@ -1,4 +1,4 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.3 (animate, loud VINCE suit)
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.4 (animate incl. state push, loud VINCE suit)
 # animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
 #   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
@@ -210,7 +210,7 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         _sph(up, (hx, hy - 0.08, hz - hip - 0.1), 0.09, rab, name='rabbit')
         for e in (-1, 1): _sph(up, (hx + e * 0.03, hy - 0.08, hz - hip + 0.02), 0.025, rab, (1, 1, 3), 'ear')
     # v7: remember what animate() needs (object names + rest values)
-    root['k_up'] = up.name; root['k_head'] = hd.name; root['k_upz'] = up.location.z; root['k_turn'] = hd.rotation_euler.z
+    root['k_up'] = up.name; root['k_head'] = hd.name; root['k_upz'] = up.location.z; root['k_uprx'] = up.rotation_euler.x; root['k_turn'] = hd.rotation_euler.z
     root['k_who'] = who
     root['k_blink'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('eye', 'pupil', 'shine', 'lid'))
     root['k_mouth'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('mouth', 'tongue'))
@@ -253,13 +253,24 @@ def animate(root, t, mouth=0.0, walk=0.0, look=0.0, state='idle'):
     drift = 0.0 if state == 'still' else R(1.5) * math.sin(0.7 * t + seed)
     hd.rotation_euler.z = root['k_turn'] + R(float(look)) + drift
     hd.rotation_euler.x = -R(5) * mouth
+    # v7.4 'push': both arms up and forward on the door, torso leaning in, braced legs, a shove every ~0.6 s
+    push = state == 'push'
+    shove = max(0.0, math.sin(2 * math.pi * t / 0.6)) ** 2 if push else 0.0
+    up.rotation_euler.x = root.get('k_uprx', 0.0) + ((R(10) + R(6) * shove) if push else 0.0)
+    if push: up.location.z -= 0.03
     # legs + arms (opposite phase)
     for i, n in enumerate(filter(None, root.get('k_legs', '').split(','))):
         j = ob(n)
-        if j: j.rotation_euler.x = swing * math.sin(ph + i * math.pi) if gait else 0.0
+        if j: j.rotation_euler.x = (R(18) if i == 0 else -R(10)) if push else (swing * math.sin(ph + i * math.pi) if gait else 0.0)
     for i, n in enumerate(filter(None, root.get('k_arms', '').split(','))):
         j = ob(n)
-        if j: j.rotation_euler.x = -0.7 * swing * math.sin(ph + i * math.pi) if gait else (R(2) * math.sin(0.9 * t + i) if state != 'still' else 0.0)
+        if not j: continue
+        if push:  # -X = hand forward (-Y); hands meet a little toward the middle
+            j.rotation_euler.x = -R(78) - R(14) * shove
+            j.rotation_euler.z = (R(8) if i == 0 else -R(8))
+        else:
+            j.rotation_euler.z = 0.0
+            j.rotation_euler.x = -0.7 * swing * math.sin(ph + i * math.pi) if gait else (R(2) * math.sin(0.9 * t + i) if state != 'still' else 0.0)
     # blink (not for state 'still')
     b = 0.0 if state == 'still' else _blink_amt(t, seed)
     for n in filter(None, root.get('k_blink', '').split(',')):
