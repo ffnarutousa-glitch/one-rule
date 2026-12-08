@@ -141,8 +141,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     bcol = _m(f'{who}_brow', (lk['hair'] or (0.25, 0.15, 0.08)) if who != 'cashier' else (0.55, 0.55, 0.58), dark)
     bi, bo, bt = brow
     for ex in (-1, 1):
-        z = 0.075 + 0.12 * 1.1 * open_ + (bi + bo) / 2
-        b = _sph(hd, (ex * 0.14, -0.345, z), 0.06, bcol, (1.3, 0.3, 0.34), 'brow')
+        z = 0.025 + 0.12 * 1.1 * open_ + (bi + bo) / 2
+        b = _sph(hd, (ex * 0.14, -0.35, z), 0.06, bcol, (1.3, 0.3, 0.36), 'brow')
         b.rotation_euler = (0, R(ex * bt), 0)
     if lid > 0:  # skin-coloured upper eyelids for half-closed eyes
         for ex in (-1, 1):
