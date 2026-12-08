@@ -77,7 +77,7 @@ FACES = {  # pupil r, eye openness, mouth (w, h), brow (inner lift, outer lift, 
     'neutral': (0.062, 1.0,  (0.9, 0.35), (0.0, 0.0, 0),    0.0),
     'scared':  (0.048, 1.15, (0.7, 0.9),  (0.06, -0.01, 18), 0.0),
     'shocked': (0.036, 1.3,  (0.9, 1.5),  (0.09, 0.07, 6),   0.0),
-    'calm':    (0.058, 0.95, (0.8, 0.22), (-0.01, 0.02, -6), 0.45),   # DORIS: too calm, half-lidded
+    'calm':    (0.052, 0.95, (1.0, 0.1), (-0.02, -0.02, 0), 0.55),   # DORIS: too calm, half-lidded
     'smug':    (0.062, 1.0,  (1.1, 0.25), (-0.03, 0.03, -14), 0.2),   # VINCE: arrogant
     'happy':   (0.062, 1.0,  (1.1, 0.5),  (0.02, 0.02, 0),   0.0),
 }
@@ -152,7 +152,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     bi, bo, bt = brow
     for ex in (-1, 1):
         z = 0.025 + 0.12 * 1.1 * open_ + (bi + bo) / 2
-        b = _sph(hd, (ex * 0.14, -0.35, z), 0.06, bcol, (1.3, 0.3, 0.36), 'brow')
+        bsc = (1.2, 0.28, 0.24) if who == 'cashier' else (1.3, 0.3, 0.36)  # DORIS: thin grey brows
+        b = _sph(hd, (ex * 0.14, -0.345, z), 0.06, bcol, bsc, 'brow')
         b.rotation_euler = (0, R(ex * bt), 0)
     if lid > 0:  # skin-coloured upper eyelids for half-closed eyes
         for ex in (-1, 1):
@@ -167,8 +168,19 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         hair = _m('hair_c', lk['hair'], dark)
         _sph(hd, (0, 0.12, 0.12), 0.35, hair, (1.04, 0.9, 0.82), 'hair')
         _sph(hd, (0, 0.26, 0.34), 0.14, hair, name='bun')
-        for ex in ((-1, 1) if glasses else ()):
-            _cyl(hd, (ex * 0.135, -0.37, -0.03), 0.1, 0.012, toon_mat('glass', (0.7, 0.85, 0.9)), (R(90), 0, 0), 'lens', verts=20)
+        glass = toon_mat('glass' + ('_d' if dark else ''), (0.62, 0.78, 0.84) if not dark else (0.2, 0.25, 0.35))
+        frame = _m('gframe', (0.35, 0.22, 0.12), dark)
+        if glasses is True:  # thin round frames; lens tinted so eyes + lids still read through
+            for ex in (-1, 1):
+                _cyl(hd, (ex * 0.135, -0.372, -0.03), 0.095, 0.008, glass, (R(90), 0, 0), 'lens', verts=24)
+                bpy.ops.mesh.primitive_torus_add(location=(ex * 0.135, -0.376, -0.03), major_radius=0.095, minor_radius=0.009, major_segments=32, minor_segments=6)
+                t = bpy.context.object; t.name = 'rim'; t.rotation_euler = (R(90), 0, 0); _add(t, hd, frame)
+            _limb(hd, (-0.04, -0.38, -0.02), (0.04, -0.38, -0.02), 0.008, frame, 'bridge')
+        elif glasses == 'hand':  # F2: glasses held low in her right hand, folded
+            hx, hy, hz = P['arms'][1]
+            for k in (-1, 1):
+                _cyl(up, (hx + k * 0.05, hy - 0.06, hz - hip + 0.06), 0.045, 0.006, glass, (R(90), 0, 0), 'lens_h', verts=20)
+            _limb(up, (hx - 0.05, hy - 0.065, hz - hip + 0.06), (hx + 0.05, hy - 0.065, hz - hip + 0.06), 0.006, frame, 'bridge_h')
     elif who == 'stranger':  # slicked hair, side part
         _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_v', lk['hair'], dark), (1.03, 0.95, 0.68), 'hair')
     elif who == 'kid':  # raincoat hood down + bangs; holds a rabbit (hand 0)
