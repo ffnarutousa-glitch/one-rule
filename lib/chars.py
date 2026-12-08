@@ -1,4 +1,6 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.0 (animate)
+# animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
+#   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
 #   who : hero | cashier (DORIS) | stranger (VINCE) | kid (PIP)
 #   pose: stand | crouch | hide | run | look_back | phone | sit
@@ -106,9 +108,11 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     # legs (from hips to feet, in root space)
     for i, (fx, fy, fz) in enumerate(P['legs']):
         hx = -0.11 if i == 0 else 0.11
+        _before = set(root.children)
         _limb(root, (hx, 0, hip), (fx, fy, fz + 0.07), 0.085, legs, f'{root.name}_leg{i}')
         _sph(root, (fx, fy - 0.07, fz + 0.06), 0.1, shoe, (0.85, 1.45, 0.62), f'{root.name}_shoe{i}')
         _sph(root, (fx, fy - 0.07, fz + 0.025), 0.1, _m('sole', (0.92, 0.92, 0.9), dark), (0.88, 1.5, 0.3), f'{root.name}_sole{i}')
+        _pivot(root, (hx, 0, hip), [c for c in root.children if c not in _before], f'{root.name}_hipJ{i}')
     # torso
     if who == 'stranger':
         _sph(up, (0, 0, 0.36), 0.3, top, (0.82, 0.62, 1.38), 'torso')
@@ -125,11 +129,13 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     # arms (shoulder -> hand), targets are root-space; convert roughly into upper space
     for i, (ax, ay, az) in enumerate(P['arms']):
         sx = -0.27 if i == 0 else 0.27
+        _before = set(up.children)
         _limb(up, (sx, 0, 0.52), (ax, ay, az - hip), 0.07, top, f'{root.name}_arm{i}')
         hx_, hy_, hz_ = ax, ay, az - hip
         _sph(up, (hx_, hy_, hz_ - 0.03), 0.075, skin, (0.85, 0.7, 1.25), f'{root.name}_hand{i}')
         _sph(up, (hx_ + (0.06 if i == 0 else -0.06), hy_ - 0.02, hz_ + 0.0), 0.03, skin, (1, 1, 1.5), f'{root.name}_thumb{i}')
         _cyl(up, (hx_, hy_, hz_ + 0.04), 0.078, 0.05, top, name=f'{root.name}_cuff{i}')
+        _pivot(up, (sx, 0, 0.52), [c for c in up.children if c not in _before], f'{root.name}_shJ{i}')
     if pose in ('phone', 'phone2'):
         hx, hy, hz = P['arms'][1] if pose == 'phone' else (0.0, P['arms'][1][1] - 0.02, P['arms'][1][2] + 0.04)
         _box(up, (hx, hy - 0.04, hz - hip + 0.05), (0.09, 0.02, 0.17), black, name='phone')
@@ -199,7 +205,72 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         rab = _m('rabbit', (0.85, 0.82, 0.78), dark)
         _sph(up, (hx, hy - 0.08, hz - hip - 0.1), 0.09, rab, name='rabbit')
         for e in (-1, 1): _sph(up, (hx + e * 0.03, hy - 0.08, hz - hip + 0.02), 0.025, rab, (1, 1, 3), 'ear')
+    # v7: remember what animate() needs (object names + rest values)
+    root['k_up'] = up.name; root['k_head'] = hd.name; root['k_upz'] = up.location.z; root['k_turn'] = hd.rotation_euler.z
+    root['k_who'] = who
+    root['k_blink'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('eye', 'pupil', 'shine', 'lid'))
+    root['k_mouth'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('mouth', 'tongue'))
+    root['k_legs'] = ','.join(c.name for c in root.children if '_hipJ' in c.name)
+    root['k_arms'] = ','.join(c.name for c in up.children if '_shJ' in c.name)
+    for c in hd.children:
+        if c.name.split('.')[0] in ('eye', 'pupil', 'shine', 'lid', 'mouth', 'tongue'):
+            c['k_sc'] = tuple(c.scale); c['k_z'] = c.location.z
     return root
+
+def _pivot(parent, p, objs, name):
+    """joint Empty at p (parent space); objs keep their place but now swing with the joint"""
+    bpy.ops.object.empty_add(type='PLAIN_AXES', location=(0, 0, 0)); j = bpy.context.object; j.name = name
+    j.parent = parent; j.location = p; j.empty_display_size = 0.05
+    for o in objs:
+        o.parent = j; o.location = (o.location[0] - p[0], o.location[1] - p[1], o.location[2] - p[2])
+    return j
+
+def _blink_amt(t, seed):
+    """0 = open, 1 = shut. a 0.15 s blink every ~3-5 s, per-character offset"""
+    per = 3.0 + (seed % 7) * 0.3; off = (seed % 13) * 0.23
+    x = (t + off) % per; d = 0.15
+    return max(0.0, 1.0 - abs(x - d / 2) / (d / 2)) if x < d else 0.0
+
+def animate(root, t, mouth=0.0, walk=0.0, look=0.0, state='idle'):
+    ob = bpy.data.objects.get
+    up, hd = ob(root.get('k_up', '')), ob(root.get('k_head', ''))
+    if not up or not hd: return
+    seed = sum(map(ord, root.name))
+    mouth = max(0.0, min(1.0, float(mouth)))
+    # breathing (scared = fast + shallow, still = almost nothing; DORIS never breaks the rule)
+    rate, amp = {'scared': (1.6, 0.012), 'run': (2.2, 0.018), 'still': (0.25, 0.003)}.get(state, (0.3, 0.008))
+    gait = walk > 1e-4 or state in ('walk', 'run')
+    swing = R(45 if state == 'run' else 26)
+    ph = 2 * math.pi * walk
+    bob = (0.03 if state == 'run' else 0.02) * abs(math.sin(ph)) if gait else 0.0
+    up.location.z = root['k_upz'] + amp * math.sin(2 * math.pi * rate * t + seed) + bob
+    # head: turn + a tiny nod while talking + idle drift
+    drift = 0.0 if state == 'still' else R(1.5) * math.sin(0.7 * t + seed)
+    hd.rotation_euler.z = root['k_turn'] + R(float(look)) + drift
+    hd.rotation_euler.x = -R(5) * mouth
+    # legs + arms (opposite phase)
+    for i, n in enumerate(filter(None, root.get('k_legs', '').split(','))):
+        j = ob(n)
+        if j: j.rotation_euler.x = swing * math.sin(ph + i * math.pi) if gait else 0.0
+    for i, n in enumerate(filter(None, root.get('k_arms', '').split(','))):
+        j = ob(n)
+        if j: j.rotation_euler.x = -0.7 * swing * math.sin(ph + i * math.pi) if gait else (R(2) * math.sin(0.9 * t + i) if state != 'still' else 0.0)
+    # blink (not for state 'still')
+    b = 0.0 if state == 'still' else _blink_amt(t, seed)
+    for n in filter(None, root.get('k_blink', '').split(',')):
+        o = ob(n)
+        if o and 'k_sc' in o:
+            sx, sy, sz = o['k_sc']; o.scale = (sx, sy, sz * max(0.08, 1 - b))
+    # mouth: lerp from the face's rest shape to a wide-open talking shape
+    for n in filter(None, root.get('k_mouth', '').split(',')):
+        o = ob(n)
+        if o and 'k_sc' in o:
+            sx, sy, sz = o['k_sc']
+            if o.name.startswith('tongue'):
+                o.hide_render = mouth < 0.35 and sz < 0.45
+            else:
+                o.scale = (sx * (1 - 0.2 * mouth), sy, sz * (1 - mouth) + 1.35 * mouth)
+                o.location.z = o['k_z'] - 0.02 * mouth
 
 def make_cart(loc=(0, 0, 0), rot=0, dark=False, spin_wheel=False, name='cart'):
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=_resolve(loc)); root = bpy.context.object; root.name = name
