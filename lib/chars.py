@@ -12,14 +12,14 @@ from toon import toon_mat
 R = math.radians
 
 # ---------- palette (lit colours; dark mode multiplies by DK) ----------
-SKIN = {'hero': (0.95, 0.78, 0.62), 'cashier': (0.93, 0.76, 0.66), 'stranger': (0.86, 0.66, 0.5), 'kid': (0.72, 0.5, 0.36)}
+SKIN = {'hero': (1.0, 0.76, 0.56), 'cashier': (1.0, 0.8, 0.74), 'stranger': (0.84, 0.6, 0.44), 'kid': (0.66, 0.44, 0.3)}
 LOOK = {
     'hero':     dict(top=(0.86, 0.66, 0.16), legs=(0.22, 0.26, 0.4), shoe=(0.12, 0.12, 0.14), hat=(0.86, 0.1, 0.1), hair=None),
     'cashier':  dict(top=(0.15, 0.55, 0.55), legs=(0.3, 0.28, 0.32), shoe=(0.2, 0.15, 0.12), hat=None, hair=(0.78, 0.78, 0.8)),
     'stranger': dict(top=(0.16, 0.17, 0.22), legs=(0.16, 0.17, 0.22), shoe=(0.06, 0.05, 0.05), hat=None, hair=(0.1, 0.07, 0.05)),
-    'kid':      dict(top=(0.98, 0.82, 0.12), legs=(0.25, 0.35, 0.65), shoe=(0.85, 0.15, 0.2), hat=None, hair=(0.12, 0.08, 0.05)),
+    'kid':      dict(top=(0.95, 0.42, 0.08), legs=(0.25, 0.35, 0.65), shoe=(0.85, 0.15, 0.2), hat=None, hair=(0.12, 0.08, 0.05)),
 }
-SCALE = {'hero': 1.0, 'cashier': 0.95, 'stranger': 1.05, 'kid': 0.62}
+SCALE = {'hero': 1.0, 'cashier': 0.88, 'stranger': 1.08, 'kid': 0.62}
 DK = 0.45
 
 def _m(name, col, dark, **kw):
@@ -73,9 +73,9 @@ POSES = {
     'sit':       dict(hip=0.12, lean=5,  turn=0,   arms=[(-0.3, -0.25, 0.22), (0.3, -0.25, 0.22)],    legs=[(-0.13, -0.55, 0.06), (0.13, -0.55, 0.06)]),
 }
 FACES = {  # pupil radius, eye openness, mouth (w, h)
-    'neutral': (0.05, 1.0, (0.9, 0.35)),
-    'scared':  (0.035, 1.15, (0.7, 0.9)),
-    'shocked': (0.025, 1.3, (0.9, 1.5)),
+    'neutral': (0.062, 1.0, (0.9, 0.35)),
+    'scared':  (0.048, 1.15, (0.7, 0.9)),
+    'shocked': (0.036, 1.3, (0.9, 1.5)),
 }
 
 def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=False, name=None):
@@ -87,7 +87,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     root = bpy.context.object; root.name = name or f'char_{who}'
     root.rotation_euler = (0, 0, R(rot)); root.scale = (s, s, s)
     skin, top, legs, shoe = (_m(f'{who}_{k}', c, dark) for k, c in (('skin', SKIN[who]), ('top', lk['top']), ('legs', lk['legs']), ('shoe', lk['shoe'])))
-    white = toon_mat('eye_white', (1, 1, 1) if not dark else (0.75, 0.78, 0.9), emit=0.0)
+    white = toon_mat('eye_white' + ('_d' if dark else ''), (1, 1, 1) if not dark else (0.7, 0.75, 0.95), emit=1.1 if not dark else 0.45)
+    shine = toon_mat('eye_shine', (1, 1, 1), emit=2.5)
     black = toon_mat('eye_black', (0.02, 0.02, 0.03))
 
     hip = P['hip']; lean = R(P['lean'])
@@ -101,11 +102,11 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         _box(root, (fx, fy - 0.06, fz + 0.04), (0.16, 0.26, 0.09), shoe, name=f'{root.name}_shoe{i}')
     # torso
     if who == 'stranger':
-        _sph(up, (0, 0, 0.34), 0.3, top, (1.0, 0.72, 1.25), 'torso')
+        _sph(up, (0, 0, 0.36), 0.3, top, (0.82, 0.62, 1.38), 'torso')
         _box(up, (0, -0.21, 0.44), (0.12, 0.02, 0.3), _m('shirt', (0.95, 0.95, 0.95), dark), name='shirt')
         _box(up, (0, -0.225, 0.42), (0.05, 0.02, 0.26), _m('tie', (0.6, 0.06, 0.1), dark), name='tie')
     elif who == 'cashier':
-        _sph(up, (0, 0, 0.33), 0.3, top, (1.05, 0.78, 1.2), 'torso')
+        _sph(up, (0, 0, 0.3), 0.3, top, (1.28, 0.95, 1.12), 'torso')
         _box(up, (0.1, -0.235, 0.47), (0.12, 0.02, 0.06), _m('badge', (0.95, 0.95, 0.9), dark), name='badge')
     elif who == 'kid':
         _sph(up, (0, 0, 0.3), 0.3, top, (1.0, 0.85, 1.25), 'torso')  # raincoat
@@ -128,6 +129,7 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     for ex in (-1, 1):
         _sph(hd, (ex * 0.135, -0.29, -0.03), 0.12, white, (1, 0.5, 1.1 * open_), 'eye')
         _sph(hd, (ex * 0.12, -0.352, -0.045), pr, black, (1, 0.5, 1), 'pupil')
+        _sph(hd, (ex * 0.12 + pr * 0.4, -0.37, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
     mw, mh = mouth
     _sph(hd, (0, -0.33, -0.18), 0.045, black, (mw, 0.4, mh), 'mouth')
     if who == 'hero':  # red beanie with fold + little top nub
@@ -146,8 +148,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     elif who == 'stranger':  # slicked hair, side part
         _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_v', lk['hair'], dark), (1.03, 0.95, 0.68), 'hair')
     elif who == 'kid':  # raincoat hood down + bangs; holds a rabbit (hand 0)
-        _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_k', lk['hair'], dark), (1.03, 0.95, 0.7), 'hair')
-        _sph(up, (0, 0.2, 0.62), 0.2, top, (1.3, 0.6, 0.5), 'hood')
+        _sph(hd, (0, -0.05, 0.2), 0.3, _m('hair_k', lk['hair'], dark), (1.0, 0.9, 0.55), 'bangs')
+        _sph(hd, (0, 0.08, 0.1), 0.4, top, (1.02, 1.0, 0.92), 'hood')
         hx, hy, hz = P['arms'][0]
         rab = _m('rabbit', (0.85, 0.82, 0.78), dark)
         _sph(up, (hx, hy - 0.08, hz - hip - 0.1), 0.09, rab, name='rabbit')
