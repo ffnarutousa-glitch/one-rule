@@ -15,6 +15,7 @@ sc.view_settings.view_transform = 'Standard'
 sc.eevee.taa_render_samples = 32
 w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (0.01, 0.012, 0.03, 1)
+DK = 0.55
 
 def box(name, loc, size, mat, rot=(0, 0, 0)):
     bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot)
@@ -29,7 +30,7 @@ def cyl(name, loc, r, d, mat, rot=(0, 0, 0)):
     o = bpy.context.object; o.name = name; o.data.materials.append(mat); bpy.ops.object.shade_smooth(); return o
 
 dark = mode == 'dark'
-floor = toon_mat('floor', (0.55, 0.6, 0.62) if not dark else (0.18, 0.22, 0.32))
+floor = toon_mat('floor', (0.55, 0.6, 0.62) if not dark else (0.1, 0.12, 0.22), shadow=0.45 if not dark else 0.25)
 ceil = toon_mat('ceil', (0.35, 0.37, 0.4) if not dark else (0.08, 0.09, 0.15))
 shelf = toon_mat('shelf', (0.75, 0.77, 0.8) if not dark else (0.25, 0.28, 0.4))
 prod = [toon_mat(f'p{i}', c if not dark else tuple(x * 0.45 for x in c)) for i, c in enumerate([(0.9, 0.25, 0.2), (0.95, 0.75, 0.2), (0.2, 0.55, 0.9), (0.3, 0.8, 0.4), (0.95, 0.5, 0.75), (0.95, 0.95, 0.9), (0.55, 0.3, 0.8)])]
@@ -53,7 +54,15 @@ for side in (-1, 1):
             while yy < y + 1.15:
                 wdt = random.uniform(0.14, 0.3); h = random.uniform(0.18, 0.42)
                 if random.random() > 0.1:
-                    box(f'pr', (x - side * 0.3, yy + wdt / 2, z - 0.16 + h / 2), (0.32, wdt * 0.92, h), random.choice(prod))
+                    kind = random.random(); m = random.choice(prod); cz = z - 0.16
+                    if kind < 0.4:
+                        box('pr', (x - side * 0.3, yy + wdt / 2, cz + h / 2), (0.3, wdt * 0.9, h), m)
+                    elif kind < 0.75:
+                        r = min(wdt, 0.24) / 2; ch = 0.22
+                        for q in range(2): cyl('can', (x - side * (0.18 + q * 0.2), yy + r, cz + ch / 2), r * 0.95, ch, m)
+                        wdt = r * 2
+                    else:
+                        r = 0.07; cyl('btl', (x - side * 0.3, yy + r, cz + 0.17), r, 0.34, m); sph('cap', (x - side * 0.3, yy + r, cz + 0.36), 0.04, m); wdt = 0.16
                 yy += wdt
 # fridge wall at the end
 box('fridge', (0, 23.5, 1.2), (W + 4, 0.3, 2.4), fridge)
@@ -63,33 +72,33 @@ for i in range(8):
     box(f'lamp{i}', (0, i * 3.0, H - 0.08), (0.5, 2.0, 0.06), lamp_on if on else lamp_off)
     if on:
         bpy.ops.object.light_add(type='AREA', location=(0, i * 3.0, H - 0.2)); l = bpy.context.object
-        l.data.energy = 260 if not dark else 90; l.data.size = 2.0; l.data.color = (0.92, 0.97, 1.0) if not dark else (0.6, 0.7, 1.0)
+        l.data.energy = 260 if not dark else 40; l.data.size = 2.0; l.data.color = (0.92, 0.97, 1.0) if not dark else (0.6, 0.7, 1.0)
         l.rotation_euler = (0, 0, 0)
 bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(30))); s = bpy.context.object
 s.data.energy = 1.2 if not dark else 0.3
 if dark:
     bpy.ops.object.light_add(type='POINT', location=(1.2, 3.0, 0.6)); p = bpy.context.object
-    p.data.energy = 120; p.data.color = (1.0, 0.35, 0.55)
+    p.data.energy = 260; p.data.color = (1.0, 0.3, 0.55)
 # hero: sitting on the floor, chocolate pile
 skin = toon_mat('skin', (0.95, 0.8, 0.65)); hood = toon_mat('hood', (0.45, 0.47, 0.52)); cap = toon_mat('cap', (0.9, 0.12, 0.12))
 eyew = toon_mat('eyew', (1, 1, 1)); eyeb = toon_mat('eyeb', (0.02, 0.02, 0.03)); pants = toon_mat('pants', (0.2, 0.25, 0.4))
 hx, hy = 0.0, 2.2
 sph('body', (hx, hy, 0.5), 0.38, hood, (1, 0.85, 1.25))
 sph('head', (hx, hy - 0.02, 1.15), 0.34, skin)
-sph('cap', (hx, hy - 0.02, 1.27), 0.35, cap, (1, 1, 0.75))
-cyl('capbrim', (hx, hy - 0.02, 1.2), 0.36, 0.08, cap)
+sph('cap', (hx, hy + 0.02, 1.33), 0.345, cap, (1, 1, 0.72))
+cyl('capbrim', (hx, hy + 0.02, 1.3), 0.355, 0.07, cap)
 for ex in (-0.12, 0.12):
-    sph('eye', (hx + ex, hy - 0.3, 1.13), 0.1, eyew, (1, 0.5, 1.15))
-    sph('pupil', (hx + ex * 0.9, hy - 0.36, 1.11), 0.045, eyeb, (1, 0.4, 1))
-sph('mouth', (hx, hy - 0.31, 0.98), 0.035, eyeb, (1.2, 0.4, 0.8))
+    sph('eye', (hx + ex * 1.1, hy - 0.27, 1.12), 0.125, eyew, (1, 0.55, 1.2))
+    sph('pupil', (hx + ex * 0.95, hy - 0.34, 1.1), 0.05, eyeb, (1, 0.45, 1))
+sph('mouth', (hx, hy - 0.31, 0.96), 0.04, eyeb, (1.1, 0.4, 0.9))
 for ax in (-1, 1):
     cyl('arm', (hx + ax * 0.36, hy - 0.15, 0.48), 0.09, 0.55, hood, (math.radians(70), 0, math.radians(ax * 15)))
     cyl('leg', (hx + ax * 0.18, hy - 0.42, 0.14), 0.11, 0.6, pants, (math.radians(90), 0, math.radians(-ax * 25)))
 for k in range(9):
     box('choc', (hx + random.uniform(-0.6, 0.6), hy - 0.75 + random.uniform(-0.3, 0.2), 0.02), (0.28, 0.12, 0.03), random.choice(prod), (0, 0, random.uniform(0, 3)))
 # camera
-bpy.ops.object.camera_add(location=(0.55, -1.6, 1.05), rotation=(math.radians(86), math.radians(-4), math.radians(8)))
-cam = bpy.context.object; cam.data.lens = 22; sc.camera = cam
+bpy.ops.object.camera_add(location=(0.35, 0.35, 0.95), rotation=(math.radians(88), math.radians(-6), math.radians(6)))
+cam = bpy.context.object; cam.data.lens = 24; sc.camera = cam
 outline(sc, 2.4)
 sc.render.filepath = out
 bpy.ops.render.render(write_still=True)
