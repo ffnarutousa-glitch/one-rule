@@ -143,16 +143,16 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
     for ex in (-1, 1):
         z = 0.075 + 0.12 * 1.1 * open_ + (bi + bo) / 2
         b = _sph(hd, (ex * 0.14, -0.345, z), 0.06, bcol, (1.3, 0.3, 0.34), 'brow')
-        b.rotation_euler = (0, R(-ex * bt), 0)
+        b.rotation_euler = (0, R(ex * bt), 0)
     if lid > 0:  # skin-coloured upper eyelids for half-closed eyes
         for ex in (-1, 1):
             h = 0.12 * 1.1 * open_
             _sph(hd, (ex * 0.135, -0.295, -0.03 + 2 * h * (1 - lid)), 0.122, skin, (1.04, 0.54, 1.1 * open_), 'lid')
     if who == 'hero':  # red beanie with fold + little top nub
-        _sph(hd, (0, 0.06, 0.2), 0.365, _m('hat', lk['hat'], dark), (1, 1, 0.72), 'hat')
-        bpy.ops.mesh.primitive_torus_add(location=(0, 0.05, 0.16), major_radius=0.33, minor_radius=0.05, major_segments=32, minor_segments=8)
+        _sph(hd, (0, 0.06, 0.27), 0.365, _m('hat', lk['hat'], dark), (1, 1, 0.66), 'hat')
+        bpy.ops.mesh.primitive_torus_add(location=(0, 0.05, 0.25), major_radius=0.31, minor_radius=0.05, major_segments=32, minor_segments=8)
         t = bpy.context.object; t.name = 'hatfold'; t.rotation_euler = (R(-8), 0, 0); bpy.ops.object.shade_smooth(); _add(t, hd, _m('hatfold', tuple(c * 0.8 for c in lk['hat']), dark))
-        _sph(hd, (0, 0.06, 0.47), 0.05, _m('hat', lk['hat'], dark), name='nub')
+        _sph(hd, (0, 0.06, 0.52), 0.05, _m('hat', lk['hat'], dark), name='nub')
     elif who == 'cashier':  # grey bun + glasses + chain
         hair = _m('hair_c', lk['hair'], dark)
         _sph(hd, (0, 0.12, 0.12), 0.35, hair, (1.04, 0.9, 0.82), 'hair')
