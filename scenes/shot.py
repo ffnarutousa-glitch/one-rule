@@ -70,6 +70,7 @@ for p in shot.get('props') or []:
         if p.get('spin_wheel'): wheels = wh[:1]
     if p.get('item') == 'wet_floor' and hasattr(setm, 'set_wet_floor'):
         setm.set_wet_floor(p.get('state', 'standing'))
+        if p.get('offset') and bpy.data.objects.get('wet_floor'): _wf = bpy.data.objects['wet_floor']; _wf.location.x += p['offset'][0]; _wf.location.y += p['offset'][1]
         if p.get('state') == 'fallen' and p.get('animate_from_shot_start'): WOBBLE = bpy.data.objects.get('wet_floor')
     if p.get('item') == 'stocker_arm' and hasattr(chm, 'make_arm'):
         chm.make_arm(tuple(p.get('loc', (0, 8, 1.3))), p.get('rot', 0), p.get('reach', 1.4), dark)
@@ -154,7 +155,7 @@ else:
 if hasattr(setm, 'add_rim'):
     c0, l0 = cam_at(0.5); cam.location = c0; cam.rotation_euler = (l0 - c0).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update()
     rim_col = tuple(shot.get('rim', (0.3, 0.9, 0.9) if dark else ((1.0, 0.35, 0.6) if sid == 's05' else (0.45, 0.8, 1.0))))
-    for w_, o_ in CH.items(): setm.add_rim(o_, cam, color=rim_col, power=(300.0 if dark else 700.0), name=f'rim_{w_}')
+    for w_, o_ in CH.items(): setm.add_rim(o_, cam, color=rim_col, power=(300.0 if dark else float(os.environ.get('RIM', 2000))), name=f'rim_{w_}')
 if hasattr(setm, 'add_post'): setm.add_post(sc, bloom=0.45, vignette=0.15)
 if hasattr(setm, 'add_haze') and os.environ.get('HAZE', '1') == '1': setm.add_haze(0.006 if not dark else 0.01)
 if hasattr(setm, 'aisle9_flicker') and light == 'normal' and tgt in ('aisle3',): setm.aisle9_flicker(1, N + 1, seed=hash(sid) % 97)
