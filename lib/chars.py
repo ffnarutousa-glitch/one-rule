@@ -188,7 +188,7 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
                 _cyl(up, (hx + k * 0.05, hy - 0.06, hz - hip + 0.06), 0.045, 0.006, glass, (R(90), 0, 0), 'lens_h', verts=20)
             _limb(up, (hx - 0.05, hy - 0.065, hz - hip + 0.06), (hx + 0.05, hy - 0.065, hz - hip + 0.06), 0.006, frame, 'bridge_h')
     elif who == 'stranger':  # slicked hair, side part
-        _sph(hd, (0, 0.05, 0.06), 0.376, _m('hair_v', lk['hair'], dark), (1.0, 0.98, 0.96), 'hair')
+        _sph(hd, (0, 0.07, 0.1), 0.372, _m('hair_v', lk['hair'], dark), (1.02, 1.0, 0.82), 'hair')
     elif who == 'kid':  # raincoat hood down + bangs; holds a rabbit (hand 0)
         _sph(hd, (0, -0.05, 0.2), 0.3, _m('hair_k', lk['hair'], dark), (1.0, 0.9, 0.55), 'bangs')
         _sph(hd, (0, 0.08, 0.1), 0.4, top, (1.02, 1.0, 0.92), 'hood')
