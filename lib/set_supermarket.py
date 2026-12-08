@@ -473,5 +473,5 @@ def set_mood(shot, cam, chars=None, f0=None, f1=None, post=True):
     if f0 is not None and f1 is not None:
         if light in ('normal', 'dim') and f1 - f0 > 20: aisle9_flicker(f0, f1, seed=hash(shot.get('id', '')) % 997)
         if light == 'flicker': blackout_cascade(f0 + (f1 - f0) // 3, f1)
-    if kind in ('wide', 'overhead') or light == 'blackout': add_haze(0.02 if light != 'blackout' else 0.03)
+    if kind in ('wide', 'overhead') or light == 'blackout': add_haze(0.012 if light != 'blackout' else 0.006, color=(0.6, 0.75, 0.9) if light != 'blackout' else (0.3, 0.6, 0.8))
     if post: add_post(bpy.context.scene, bloom=0.7 if light == 'blackout' else 0.5, vignette=0.45 if light == 'blackout' else 0.3)
