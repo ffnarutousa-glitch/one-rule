@@ -1,4 +1,4 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.4 (animate incl. state push, loud VINCE suit)
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.5 (animate: push/push_talk, torso shares big head turns, loud VINCE suit)
 # animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
 #   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
@@ -210,7 +210,7 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         _sph(up, (hx, hy - 0.08, hz - hip - 0.1), 0.09, rab, name='rabbit')
         for e in (-1, 1): _sph(up, (hx + e * 0.03, hy - 0.08, hz - hip + 0.02), 0.025, rab, (1, 1, 3), 'ear')
     # v7: remember what animate() needs (object names + rest values)
-    root['k_up'] = up.name; root['k_head'] = hd.name; root['k_upz'] = up.location.z; root['k_uprx'] = up.rotation_euler.x; root['k_turn'] = hd.rotation_euler.z
+    root['k_up'] = up.name; root['k_head'] = hd.name; root['k_upz'] = up.location.z; root['k_uprx'] = up.rotation_euler.x; root['k_uprz'] = up.rotation_euler.z; root['k_turn'] = hd.rotation_euler.z
     root['k_who'] = who
     root['k_blink'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('eye', 'pupil', 'shine', 'lid'))
     root['k_mouth'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('mouth', 'tongue'))
@@ -251,11 +251,15 @@ def animate(root, t, mouth=0.0, walk=0.0, look=0.0, state='idle'):
     up.location.z = root['k_upz'] + amp * math.sin(2 * math.pi * rate * t + seed) + bob
     # head: turn + a tiny nod while talking + idle drift
     drift = 0.0 if state == 'still' else R(1.5) * math.sin(0.7 * t + seed)
-    hd.rotation_euler.z = root['k_turn'] + R(float(look)) + drift
+    # v7.5: a head turn past 60 deg is shared with the torso (half of the extra), so look=110 reads as a natural shoulder turn
+    look = float(look); tw = math.copysign(max(0.0, abs(look) - 60) * 0.5, look)
+    up.rotation_euler.z = root.get('k_uprz', 0.0) + R(tw)
+    hd.rotation_euler.z = root['k_turn'] + R(look - tw) + drift
     hd.rotation_euler.x = -R(5) * mouth
     # v7.4 'push': both arms up and forward on the door, torso leaning in, braced legs, a shove every ~0.6 s
-    push = state == 'push'
-    shove = max(0.0, math.sin(2 * math.pi * t / 0.6)) ** 2 if push else 0.0
+    # 'push_talk' = both hands stay on the door while he talks/looks back (soft shoves)
+    push = state in ('push', 'push_talk')
+    shove = (max(0.0, math.sin(2 * math.pi * t / 0.6)) ** 2) * (0.3 if state == 'push_talk' else 1.0) if push else 0.0
     up.rotation_euler.x = root.get('k_uprx', 0.0) + ((R(10) + R(6) * shove) if push else 0.0)
     if push: up.location.z -= 0.03
     # legs + arms (opposite phase)
