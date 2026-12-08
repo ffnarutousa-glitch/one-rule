@@ -1,4 +1,4 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.0 (animate)
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.1 (animate)
 # animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
 #   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
@@ -235,6 +235,7 @@ def animate(root, t, mouth=0.0, walk=0.0, look=0.0, state='idle'):
     ob = bpy.data.objects.get
     up, hd = ob(root.get('k_up', '')), ob(root.get('k_head', ''))
     if not up or not hd: return
+    if state == 'frozen': state = 'still'   # Nima's yaml name for 'does not even blink'
     seed = sum(map(ord, root.name))
     mouth = max(0.0, min(1.0, float(mouth)))
     # breathing (scared = fast + shallow, still = almost nothing; DORIS never breaks the rule)
