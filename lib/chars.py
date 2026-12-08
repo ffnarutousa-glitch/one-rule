@@ -71,6 +71,8 @@ POSES = {
     'run':       dict(hip=0.6,  lean=18, turn=0,   arms=[(-0.3, -0.35, 0.85), (0.3, 0.3, 0.55)],      legs=[(-0.11, -0.35, 0.12), (0.11, 0.3, 0.05)]),
     'look_back': dict(hip=0.62, lean=0,  turn=150, arms=[(-0.32, 0.0, 0.62), (0.3, -0.1, 0.66)],      legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
     'phone':     dict(hip=0.62, lean=8,  turn=0,   arms=[(-0.32, -0.02, 0.62), (0.08, -0.32, 0.98)],  legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
+    'stock':     dict(hip=0.62, lean=6,  turn=-25, arms=[(-0.3, -0.12, 0.66), (0.24, -0.45, 1.12)],  legs=[(-0.12, 0.02, 0.0), (0.12, -0.06, 0.0)]),
+    'phone2':    dict(hip=0.62, lean=10, turn=0,   arms=[(-0.07, -0.36, 0.92), (0.07, -0.36, 0.92)],  legs=[(-0.11, 0, 0.0), (0.11, 0, 0.0)]),
     'sit':       dict(hip=0.12, lean=5,  turn=0,   arms=[(-0.3, -0.25, 0.22), (0.3, -0.25, 0.22)],    legs=[(-0.13, -0.55, 0.06), (0.13, -0.55, 0.06)]),
 }
 FACES = {  # pupil r, eye openness, mouth (w, h), brow (inner lift, outer lift, tilt deg), lid (0 open .. 0.6 half-closed)
@@ -126,8 +128,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         _sph(up, (hx_, hy_, hz_ - 0.03), 0.075, skin, (0.85, 0.7, 1.25), f'{root.name}_hand{i}')
         _sph(up, (hx_ + (0.06 if i == 0 else -0.06), hy_ - 0.02, hz_ + 0.0), 0.03, skin, (1, 1, 1.5), f'{root.name}_thumb{i}')
         _cyl(up, (hx_, hy_, hz_ + 0.04), 0.078, 0.05, top, name=f'{root.name}_cuff{i}')
-    if pose == 'phone':
-        hx, hy, hz = P['arms'][1]
+    if pose in ('phone', 'phone2'):
+        hx, hy, hz = P['arms'][1] if pose == 'phone' else (0.0, P['arms'][1][1] - 0.02, P['arms'][1][2] + 0.04)
         _box(up, (hx, hy - 0.04, hz - hip + 0.05), (0.09, 0.02, 0.17), black, name='phone')
         _box(up, (hx, hy - 0.052, hz - hip + 0.05), (0.075, 0.005, 0.14), toon_mat('screen', (0.55, 0.8, 1.0), emit=3.0), name='screen')
     _cyl(up, (0, 0, 0.72), 0.11, 0.18, skin, name='neck')
@@ -135,12 +137,16 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         bpy.ops.mesh.primitive_torus_add(location=(0, 0.04, 0.68), major_radius=0.2, minor_radius=0.075, major_segments=32, minor_segments=10)
         t = bpy.context.object; t.name = 'hood'; t.rotation_euler = (R(-12), 0, 0); bpy.ops.object.shade_smooth(); _add(t, up, top)
         for e in (-1, 1): _limb(up, (e * 0.06, -0.2, 0.66), (e * 0.07, -0.25, 0.45), 0.012, _m('string', (0.95, 0.95, 0.92), dark), 'string')
+    if pose == 'stock':  # RED holding a can up to the shelf
+        hx, hy, hz = P['arms'][1]
+        _cyl(up, (hx, hy - 0.05, hz - hip + 0.05), 0.045, 0.12, _m('can', (0.85, 0.2, 0.18), dark), name='can')
+        _cyl(up, (hx, hy - 0.05, hz - hip + 0.05), 0.047, 0.05, _m('can_label', (0.97, 0.9, 0.6), dark), name='can_label')
     # head group (turnable)
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=(0, 0, 0)); hd = bpy.context.object; hd.name = root.name + '_head'
     hd.parent = up; hd.location = (0, 0, 0.98); hd.rotation_euler = (0, 0, R(P['turn']))
     _sph(hd, (0, 0, 0), 0.36, skin, name='head')
     for ex in (-1, 1):
-        _sph(hd, (ex * 0.135, -0.29, -0.03), 0.12, white, (1, 0.5, 1.1 * open_), 'eye')
+        _sph(hd, (ex * 0.132, -0.295, -0.03), 0.115, white, (0.92, 0.5, 1.12 * open_), 'eye')
         _sph(hd, (ex * 0.12, -0.352, -0.045), pr, black, (1, 0.5, 1), 'pupil')
         _sph(hd, (ex * 0.12 + pr * 0.4, -0.37, -0.045 + pr * 0.45), pr * 0.32, shine, name='shine')
     mw, mh = mouth
@@ -182,7 +188,7 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
                 _cyl(up, (hx + k * 0.05, hy - 0.06, hz - hip + 0.06), 0.045, 0.006, glass, (R(90), 0, 0), 'lens_h', verts=20)
             _limb(up, (hx - 0.05, hy - 0.065, hz - hip + 0.06), (hx + 0.05, hy - 0.065, hz - hip + 0.06), 0.006, frame, 'bridge_h')
     elif who == 'stranger':  # slicked hair, side part
-        _sph(hd, (0, 0.1, 0.16), 0.36, _m('hair_v', lk['hair'], dark), (1.03, 0.95, 0.68), 'hair')
+        _sph(hd, (0, 0.07, 0.1), 0.372, _m('hair_v', lk['hair'], dark), (1.02, 1.0, 0.82), 'hair')
     elif who == 'kid':  # raincoat hood down + bangs; holds a rabbit (hand 0)
         _sph(hd, (0, -0.05, 0.2), 0.3, _m('hair_k', lk['hair'], dark), (1.0, 0.9, 0.55), 'bangs')
         _sph(hd, (0, 0.08, 0.1), 0.4, top, (1.02, 1.0, 0.92), 'hood')
