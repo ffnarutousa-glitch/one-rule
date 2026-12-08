@@ -19,6 +19,7 @@ LOCS = {
     'speaker': (0.0, 7.5, CEIL - 0.15), 'ceiling_lights': (2.0, 7.0, CEIL - 0.05),
 }
 for _k, _x in AISLE_X.items(): LOCS[_k] = (_x, 8.0, 0.0)
+AISLE_NUMBERS = {'aisle1': 7, 'aisle2': 8, 'aisle3': 9, 'aisle4': 10}   # aisle3 is «Aisle 9», the story's aisle
 
 PALETTE = [(0.9, 0.25, 0.2), (0.95, 0.75, 0.2), (0.2, 0.55, 0.9), (0.3, 0.8, 0.4), (0.95, 0.5, 0.75),
            (0.95, 0.95, 0.9), (0.55, 0.3, 0.8), (0.98, 0.55, 0.15), (0.1, 0.7, 0.75), (0.85, 0.1, 0.45)]
@@ -29,9 +30,9 @@ class Geo:
     def _bm(self, mname, mat):
         if mname not in self.b: self.b[mname] = bmesh.new(); self.mats[mname] = mat
         return self.b[mname]
-    def box(self, mname, mat, center, size, rz=0.0):
+    def box(self, mname, mat, center, size, rz=0.0, rx=0.0):
         bm = self._bm(mname, mat)
-        M = Matrix.Translation(center) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((size[0], size[1], size[2], 1))
+        M = Matrix.Translation(center) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Diagonal((size[0], size[1], size[2], 1))
         bmesh.ops.create_cube(bm, size=1.0, matrix=M)
     def cyl(self, mname, mat, center, r, h, segs=12, axis='Z'):
         bm = self._bm(mname, mat)
@@ -80,7 +81,7 @@ def build(dark=False, seed=9, products=True):
     for c, s in (((0, STORE_D - 0.02, 3.3), (STORE_W, 0.22, 0.5)), ((-STORE_W / 2 + 0.02, STORE_D / 2, 3.3), (0.22, STORE_D, 0.5)), ((STORE_W / 2 - 0.02, STORE_D / 2, 3.3), (0.22, STORE_D, 0.5))):
         g.box('trim', trim, c, s)
     g.box('wall', wall, (0, 0, 0.3), (STORE_W, 0.2, 0.6)); g.box('wall', wall, (0, 0, CEIL - 0.5), (STORE_W, 0.2, 1.0))
-    g.box('ceiling', T('ceiling', (0.78, 0.76, 0.72)), (0, STORE_D / 2, CEIL + 0.05), (STORE_W, STORE_D, 0.1))
+    g.box('ceiling', T('ceiling', (0.5, 0.52, 0.56)), (0, STORE_D / 2, CEIL + 0.05), (STORE_W, STORE_D, 0.1))
     night_glass = E('night_glass', (0.03, 0.06, 0.16), 0.6)
     g.box('glass', night_glass, (0, 0.02, 0.6 + (CEIL - 1.6) / 2), (STORE_W, 0.05, CEIL - 1.6))
     metal = T('frame_dark', (0.24, 0.25, 0.36))
@@ -132,7 +133,7 @@ def build(dark=False, seed=9, products=True):
         g.box('aisle_sign', sign, (x, SHELF_Y0 + 0.5, 3.1), (1.0, 0.06, 0.45))
         g.box('shelf_frame', frame, (x - 0.4, SHELF_Y0 + 0.5, 3.6), (0.02, 0.02, 0.6)); g.box('shelf_frame', frame, (x + 0.4, SHELF_Y0 + 0.5, 3.6), (0.02, 0.02, 0.6))
     # --- fridges (back wall) ---
-    fbody = T('fridge_body', (0.96, 0.97, 0.98)); finner = E('fridge_inner', (0.7, 0.92, 1.0), 2.5 if not dark else 1.4)
+    fbody = T('fridge_body', (0.96, 0.97, 0.98)); finner = E('fridge_inner', (0.7, 0.92, 1.0), 2.5 if not dark else 4.5)
     fglass = T('fridge_glass', (0.62, 0.84, 0.86))
     for x in (-8, -5, -2, 1, 4):
         g.box('fridge_body', fbody, (x, STORE_D - 0.6, 1.25), (2.9, 1.0, 2.5))
@@ -161,6 +162,39 @@ def build(dark=False, seed=9, products=True):
     panel_on = E('light_panel', (0.9, 1.0, 0.93), 6.0)
     for x in (-6, -2, 2, 6):
         for y in (2.5, 5.5, 8.5, 11.5): g.box('light_panel', panel_on, (x, y, CEIL - 0.03), (0.5, 2.2, 0.05))
+
+    # ceiling details: vents, sprinklers, hanging SALE pennants
+    vent = T('vent', (0.66, 0.68, 0.72)); slat = T('vent_slat', (0.3, 0.32, 0.36))
+    for x, y in ((-4, 4), (4, 4), (-8, 9), (0, 10), (8, 12), (-2, 13)):
+        g.box('vent', vent, (x, y, CEIL - 0.02), (0.9, 0.9, 0.04))
+        for k in range(4): g.box('vent_slat', slat, (x, y - 0.3 + k * 0.2, CEIL - 0.05), (0.8, 0.05, 0.02))
+    for x in range(-9, 10, 3):
+        for y in (3.5, 7.0, 10.0, 13.0): g.cyl('steel', steel, (x + 0.5, y, CEIL - 0.08), 0.03, 0.12, segs=8)
+    pennant = [T('pennant_r', (0.9, 0.22, 0.27)), T('pennant_y', (1.0, 0.8, 0.2))]
+    for i in range(12):   # string of SALE pennants above the checkout area
+        x = -9.5 + i * 1.0
+        g.box(f'pennant_{"ry"[i % 2]}', pennant[i % 2], (x, 3.6, CEIL - 0.45), (0.45, 0.02, 0.45), rz=0.0)
+    g.box('shelf_frame', frame, (-4.0, 3.6, CEIL - 0.22), (12.0, 0.015, 0.015))
+    # clutter: wet-floor sign (aisle 9), stacked boxes, promo can pyramid, entrance mat, stock cart
+    wet = T('wet_yellow', (1.0, 0.82, 0.1)); card = T('cardboard', (0.78, 0.6, 0.38)); tape = T('tape', (0.6, 0.45, 0.28))
+    wx, wy = AISLE_X['aisle3'] - 0.5, SHELF_Y0 + 1.2
+    g.box('wet_yellow', wet, (wx, wy - 0.12, 0.42), (0.42, 0.03, 0.88), rx=-0.28)
+    g.box('wet_yellow', wet, (wx, wy + 0.12, 0.42), (0.42, 0.03, 0.88), rx=0.28)
+    g.box('belt', T('belt', (0.13, 0.14, 0.16)), (wx, wy - 0.15, 0.5), (0.3, 0.01, 0.12), rx=-0.28)
+    for (bx, by, n) in ((-9.9, 3.0, 3), (10.2, 4.5, 4), (10.1, 12.4, 2), (-10.0, 12.0, 3), (AISLE_X['aisle4'] + 0.4, SHELF_Y1 - 0.6, 2)):
+        for k in range(n):
+            w = 0.6 - 0.05 * (k % 2)
+            g.box('cardboard', card, (bx, by, 0.25 + k * 0.5), (w, 0.55, 0.48), rz=0.15 * (k % 3))
+            g.box('tape', tape, (bx, by, 0.25 + k * 0.5 + 0.241), (w * 1.01, 0.08, 0.005), rz=0.15 * (k % 3))
+    px, py = -4.0, 2.6    # promo pyramid of cans + sign
+    for lvl in range(5):
+        for i in range(5 - lvl):
+            for j in range(2):
+                k = (lvl + i) % len(pm)
+                g.cyl(f'prod{k}', pm[k], (px - (4 - lvl) * 0.09 + i * 0.18, py - 0.09 + j * 0.18, 0.12 + lvl * 0.23), 0.08, 0.22, segs=10)
+    g.box('red', T('red', (0.9, 0.22, 0.27)), (px, py, 1.45), (0.9, 0.04, 0.4))
+    g.box('pennant_y', pennant[1], (px, py - 0.03, 1.45), (0.7, 0.02, 0.25))
+    g.box('mat', T('mat', (0.12, 0.25, 0.3)), (-6.5, 1.2, 0.006), (2.4, 1.4, 0.012))
     objs = g.emit(room, 'set_')
     # --- lights ---
     lamps = []
@@ -214,6 +248,14 @@ def build(dark=False, seed=9, products=True):
         e = bpy.data.objects.get(k) or bpy.data.objects.new(k, None)
         e.location = v; e.empty_display_size = 0.3
         if e.name not in mk.objects: mk.objects.link(e)
+    white = E('sign_white', (1.0, 1.0, 1.0), 1.2)
+    for i, (name, x) in enumerate(AISLE_X.items()):
+        num = str(AISLE_NUMBERS[name])
+        for side, yy, rz in ((-1, SHELF_Y0 + 0.5 - 0.035, 0.0), (1, SHELF_Y0 + 0.5 + 0.035, math.pi)):
+            cu = bpy.data.curves.new(f'aisle_num_{name}_{side}', 'FONT'); cu.body = 'AISLE ' + num
+            cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.size = 0.2; cu.extrude = 0.004
+            t = bpy.data.objects.new(cu.name, cu); t.location = (x, yy, 3.1); t.rotation_euler = (math.pi / 2, 0, rz)
+            cu.materials.append(white); room.objects.link(t)
     _STATE.update(lamps=lamps, nights=nights, glows=glows, sun=sun, panel=bpy.data.materials['light_panel'])
     set_light_state('dim' if dark else 'normal')
     sw = bpy.context.scene.world
@@ -224,8 +266,8 @@ def build(dark=False, seed=9, products=True):
 # 3 AM fluorescent: slightly cold and green. Blackout = dark but readable: fridges, EXIT and the street light keep silhouettes.
 LIGHTS = {  # area lamp W, lamp colour, panel emission, night fill W, sun, (fridge glow W, exit W, street W)
     'normal': (160, (0.86, 1.0, 0.9), 6.0, 0, 1.0, (60, 15, 150)),
-    'dim': (45, (0.95, 0.9, 0.7), 1.5, 25, 0.25, (90, 30, 250)),
-    'blackout': (0, (1, 1, 1), 0.0, 20, 0.0, (140, 60, 420)),
+    'dim': (45, (0.95, 0.9, 0.7), 1.5, 25, 0.25, (160, 60, 250)),
+    'blackout': (0, (1, 1, 1), 0.0, 20, 0.0, (380, 160, 420)),
     'red_alarm': (120, (1.0, 0.12, 0.1), 0.8, 0, 0.0, (60, 30, 150)),
 }
 

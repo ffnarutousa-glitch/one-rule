@@ -1,4 +1,3 @@
-# PART 1 "The Doors" v3: s08/s17 no empty ceilings, readable dark s09, POV phone, Doris behind counter, full-screen card last 3s
 meta:
   title: PART 1 · The Doors
   fps: 30
@@ -67,8 +66,7 @@ shots:
   - beep
   hud:
     time: 2:58 AM
-  note: 'Camera on the CUSTOMER side, low, close: Doris BEHIND the counter facing
-    camera; Vince in front (back/side to camera).'
+  note: 'Camera on the CUSTOMER side, low, close: Doris BEHIND the counter facing camera; Vince in front (back/side to camera).'
 - id: s03b
   dur: 1.0
   cam:
@@ -138,7 +136,7 @@ shots:
   - who: cashier
     at: checkout
     pose: stand
-    face: neutral
+    face: calm
   line:
     who: cashier
     text: When the lights flicker… don't move.
@@ -188,8 +186,7 @@ shots:
   - click
   hud:
     time: 3:00 AM
-  note: 'Lights flicker ON FACES: Doris goes perfectly still, eyes closed; Red copies
-    her a beat late.'
+  note: 'Lights flicker ON FACES: Doris goes perfectly still, eyes closed; Red copies her a beat late.'
 - id: s09
   dur: 6.0
   cam:
@@ -208,7 +205,7 @@ shots:
     pose: stand
     face: neutral
   - who: stranger
-    at: aisle2
+    at: checkout
     pose: run
     face: neutral
   line:
@@ -221,10 +218,8 @@ shots:
   hud:
     time: 3:00 AM
     dark: 5
-  note: 'READABLE darkness: blue/pink grade; Vince silhouette crosses in front of
-    the fridge glow L->R; in the last second a pale long arm slides out between shelves
-    behind him. Audio (Mahsa): footsteps L->R, squeak closer, a cut-off "Hey—", then
-    heartbeat.'
+  note: 'READABLE darkness: blue/pink grade; Vince silhouette crosses in front of the fridge glow L->R; in the last second a pale long arm slides out between shelves behind him. Audio (Mahsa): footsteps
+    L->R, squeak closer, a cut-off "Hey—", then heartbeat.'
 - id: s10
   dur: 3.0
   cam:
@@ -336,8 +331,7 @@ shots:
   - buzz_phone
   hud:
     time: 3:01 AM
-  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of
-    head.'
+  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of head.'
 - id: s15
   dur: 2.0
   cam:
@@ -359,8 +353,7 @@ shots:
   - buzz_phone
   hud:
     time: 3:01 AM
-  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of
-    head.'
+  note: 'First-person from Red''s eyes: his hands + phone, store behind. No back of head.'
 - id: s17
   dur: 4.0
   cam:
@@ -382,8 +375,7 @@ shots:
   - item: cart
     at: entrance
     spin_wheel: true
-  note: Vince's empty cart by the doors, one wheel slowly spinning by itself while
-    the lights start to buzz again.
+  note: Vince's empty cart by the doors, one wheel slowly spinning by itself while the lights start to buzz again.
 - id: s16
   dur: 7.0
   cam:
@@ -405,5 +397,4 @@ shots:
   sfx:
   - buzz
   - cart_squeak_once
-  note: Card overlay over the flickering aisle for 4s, then King full-screen card
-    (v2_vote_card_p1.png) for the LAST 3s. PA line must finish BEFORE this shot.
+  note: Card overlay over the flickering aisle for 4s, then King full-screen card (v2_vote_card_p1.png) for the LAST 3s. PA line must finish BEFORE this shot.

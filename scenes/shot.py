@@ -77,7 +77,7 @@ if dark:
 if MOHSEN: setm.set_light_state('blackout' if dark else 'normal')
 # ---- camera
 cam_d = shot.get('cam', {}); kind = cam_d.get('shot', 'medium'); tgt = cam_d.get('target', 'aisle3'); ang = cam_d.get('angle', 'eye'); move = cam_d.get('move', 'static')
-DIST = {'wide': 6.5, 'medium': 3.0, 'close': 2.0, 'xclose': 1.35, 'pov': 0.55, 'overhead': 5.0}[kind]
+DIST = {'wide': 6.5, 'medium': 3.0, 'close': 2.6, 'xclose': 1.35, 'pov': 0.55, 'overhead': 5.0}[kind]
 def subject():
     if tgt in CH:
         r = CH[tgt]; yaw = r.rotation_euler.z; F = Vector((math.sin(yaw), -math.cos(yaw), 0))
@@ -88,7 +88,7 @@ def subject():
 P, F = subject()
 if tgt == 'checkout' and kind in ('close', 'xclose') and 'cashier' in CH:
     r = CH['cashier']; P = Vector((r.location.x, r.location.y, 1.5)); F = Vector((0.2, -1, 0)).normalized()
-bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.lens = {'wide': 20, 'medium': 26, 'close': 32, 'xclose': 35, 'pov': 24, 'overhead': 24}[kind]
+bpy.ops.object.camera_add(); cam = bpy.context.object; sc.camera = cam; cam.data.lens = {'wide': 20, 'medium': 26, 'close': 45, 'xclose': 40, 'pov': 24, 'overhead': 24}[kind]
 side = Vector((-F.y, F.x, 0)).normalized() if F.length else Vector((1, 0, 0))
 random.seed(hash(sid) % 1000)
 N = max(1, round(shot['dur'] * RFPS))
@@ -105,7 +105,7 @@ def cam_at(t):
         hd = bpy.data.objects.get(r.name + '_head')
         hp = hd.matrix_world.translation.copy() if hd else Vector((r.location.x, r.location.y, 1.7))
         c = hp + hf * 0.12 + Vector((0, 0, 0.02))
-        look = Vector((r.location.x, r.location.y, 1.05)) + hf * 1.6
+        look = Vector((r.location.x, r.location.y, 0.95)) + hf * 0.9
     else:
         look = P.copy()
         if tgt not in ('speaker', 'ceiling_lights'):
