@@ -32,7 +32,7 @@ if MOHSEN:
     }
     CART = {'checkout': (0.9, 2.3, 0), 'entrance': (-5.2, 2.2, 0)}
     TGT = {'aisle3': ((2.0, 7.0, 1.3), (0, -1, 0)), 'aisle1': ((-6.0, 7.0, 1.3), (0, -1, 0)), 'aisle2': ((-2.0, 7.0, 1.3), (0, -1, 0)),
-           'checkout': ((-0.6, 2.6, 1.35), (1.0, 0.5, 0)), 'door': ((-6.5, 0.1, 1.3), (0.15, 1, 0)), 'entrance': ((-6.5, 0.9, 1.3), (0.15, 1, 0)),
+           'checkout': ((-0.8, 2.5, 1.35), (0.85, -0.75, 0)), 'door': ((-6.5, 0.1, 1.3), (0.15, 1, 0)), 'entrance': ((-6.5, 0.9, 1.3), (0.15, 1, 0)),
            'fridge': ((-2.0, 13.4, 1.2), (0, -1, 0)), 'freezer': ((8.0, 13.6, 1.2), (0, -1, 0)), 'speaker': ((0.0, 7.5, 3.85), (0.0, -1, -1.2)),
            'ceiling_lights': ((2.0, 7.0, 3.95), (0, -1, -1.4))}
     HERO_DEF = (-1.35, 1.7, 0)
@@ -92,7 +92,7 @@ side = Vector((-F.y, F.x, 0)).normalized() if F.length else Vector((1, 0, 0))
 random.seed(hash(sid) % 1000)
 N = max(1, round(shot['dur'] * RFPS))
 def cam_at(t):
-    d = DIST if not (MOHSEN and tgt == 'checkout') else min(DIST, 4.2)
+    d = DIST if not (MOHSEN and tgt == 'checkout') else min(DIST, 3.4)
     if move == 'push_in': d = d * (1.3 - 0.4 * t)
     if move == 'pull_out': d = d * (0.9 + 0.4 * t)
     Ff = F.copy()
@@ -101,13 +101,13 @@ def cam_at(t):
     c = P + Ff * d + side * (0.12 * d)
     if kind == 'pov' and 'hero' in CH:
         r = CH['hero']; yaw = r.rotation_euler.z; hf = Vector((math.sin(yaw), -math.cos(yaw), 0))
-        c = Vector((r.location.x, r.location.y, 2.05)) - hf * 0.75 + Vector((-hf.y, hf.x, 0)) * 0.4
-        look = Vector((r.location.x, r.location.y, 1.25)) + hf * 0.55
+        c = Vector((r.location.x, r.location.y, 1.62)) + hf * 0.28
+        look = Vector((r.location.x, r.location.y, 0.95)) + hf * 0.75
     else:
         look = P.copy()
         if tgt not in ('speaker', 'ceiling_lights'):
             if ang == 'low': c.z = 0.55; look.z += 0.25
-            elif ang == 'high': c.z = P.z + 2.6
+            elif ang == 'high': c.z = P.z + 1.3
             else: c.z = P.z + 0.05
     k = 2 * math.pi * t * shot['dur']
     if move == 'shake': c += Vector((random.uniform(-1, 1), 0, random.uniform(-1, 1))) * 0.035 * d
