@@ -101,18 +101,20 @@ def build(dark=False, seed=9, products=True):
         g.box('trim', trim, c, s)
     g.box('wall', wall, (0, 0, 0.3), (STORE_W, 0.2, 0.6)); g.box('wall', wall, (0, 0, CEIL - 0.5), (STORE_W, 0.2, 1.0))
     g.box('ceiling', T('ceiling', (0.5, 0.52, 0.56)), (0, STORE_D / 2, CEIL + 0.05), (STORE_W, STORE_D, 0.1))
-    night_glass = glass_mat('night_glass', (0.12, 0.2, 0.4), alpha=0.18, emit=0.5)
+    night_glass = glass_mat('night_glass', (0.12, 0.2, 0.4), alpha=0.1, emit=0.3)
     shine = E('glass_shine', (0.55, 0.7, 0.95), 1.2 if not dark else 0.5)   # diagonal reflection streaks: reads as GLASS, not a wall
     decal = T('decal_white', (0.95, 0.95, 0.95))
-    g.box('glass', night_glass, (0, 0.02, 0.6 + (CEIL - 1.6) / 2), (STORE_W, 0.05, CEIL - 1.6))
+    # front window band, split around the doors (v16: doors get ONE thin pane, not three stacked layers)
+    for x0, x1 in ((-STORE_W / 2, -7.8), (-5.2, STORE_W / 2)):
+        g.box('glass', night_glass, ((x0 + x1) / 2, 0.02, 0.6 + (CEIL - 1.6) / 2), (x1 - x0, 0.05, CEIL - 1.6))
+    g.box('glass', night_glass, (-6.5, 0.02, 3.05), (2.6, 0.05, 0.9))   # transom above the doors
     metal = T('frame_dark', (0.24, 0.25, 0.36))
     for x in range(-10, 11, 3):
         if -8.0 < x < -5.0: continue   # no mullion through the entrance doors
         g.box('frame', metal, (x, 0, CEIL / 2), (0.12, 0.25, CEIL))
     g.box('frame', metal, (-7.8, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-5.2, 0, 1.3), (0.15, 0.3, 2.6)); g.box('frame', metal, (-6.5, 0, 2.55), (2.75, 0.3, 0.2))
-    g.box('glass', night_glass, (-7.1, -0.05, 1.2), (1.15, 0.06, 2.3)); g.box('glass', night_glass, (-5.9, -0.05, 1.2), (1.15, 0.06, 2.3))
     # reflection streaks on doors and front windows (inside face, y>0 side)
-    door_glass = glass_mat('door_glass', (0.2, 0.3, 0.5), alpha=0.12, emit=0.5)
+    door_glass = glass_mat('door_glass', (0.35, 0.45, 0.6), alpha=0.06, emit=0.0)   # v16: clear, no self-glow: the lot reads through
     for cx0 in (-7.1, -5.9): g.box('door_glass', door_glass, (cx0, 0.06, 1.2), (1.1, 0.02, 2.2))   # door panes in front of the window band
     for cx0 in (-7.1, -5.9):
         g.box('glass_shine', shine, (cx0 - 0.15, 0.08, 1.35), (0.08, 0.02, 1.9), rx=0.0, rz=0.0)
@@ -226,11 +228,29 @@ def build(dark=False, seed=9, products=True):
     g.box('shelf_frame', frame, (-4.0, 3.6, CEIL - 0.22), (12.0, 0.015, 0.015))
     # clutter: wet-floor sign (aisle 9), stacked boxes, promo can pyramid, entrance mat, stock cart
     wet = T('wet_yellow', (1.0, 0.82, 0.1)); card = T('cardboard', (0.78, 0.6, 0.38)); tape = T('tape', (0.6, 0.45, 0.28))
-    for (bx, by, n) in ((-9.9, 3.0, 3), (10.2, 4.5, 4), (10.1, 12.4, 2), (-10.0, 12.0, 3), (AISLE_X['aisle4'] + 0.4, SHELF_Y1 - 0.6, 2)):
+    for (bx, by, n) in ((-9.9, 4.6, 3), (10.2, 4.5, 4), (10.1, 12.4, 2), (-10.0, 12.0, 3), (AISLE_X['aisle4'] + 0.4, SHELF_Y1 - 0.6, 2)):
         for k in range(n):
             w = 0.6 - 0.05 * (k % 2)
             g.box('cardboard', card, (bx, by, 0.25 + k * 0.5), (w, 0.55, 0.48), rz=0.15 * (k % 3))
             g.box('tape', tape, (bx, by, 0.25 + k * 0.5 + 0.241), (w * 1.01, 0.08, 0.005), rz=0.15 * (k % 3))
+    # --- v16: west wall by the entrance (background of the s05 3/4-front talk frame): fire-exit door + green EXIT,
+    #     a snack rack, a fire alarm, and a dim backlit «AISLE 9 →» directory box that hooks s05 to s09
+    WX = -STORE_W / 2 + 0.1
+    g.box('door_grey', T('door_grey', (0.42, 0.46, 0.49)), (WX + 0.04, 1.9, 1.15), (0.1, 1.1, 2.3))
+    g.box('steel', steel, (WX + 0.12, 1.9, 1.05), (0.06, 0.9, 0.07))                       # panic bar
+    g.box('exit_sign_w', E('exit_green_w', (0.02, 0.45, 0.12), 0.9), (WX + 0.08, 1.9, 2.6), (0.1, 0.7, 0.25))   # v16b: dark green box, white EXIT text on it
+    g.box('red', T('red', (0.9, 0.22, 0.27)), (WX + 0.06, 0.75, 1.45), (0.06, 0.14, 0.18))   # fire alarm pull
+    g.box('alarm_led', E('alarm_red', (1.0, 0.08, 0.05), 6.0), (WX + 0.1, 0.75, 1.62), (0.03, 0.04, 0.04))
+    g.box('dir_box', E('dir_box', (0.55, 0.85, 0.95), 0.35), (WX + 0.06, 0.95, 2.55), (0.08, 0.9, 0.32))
+    for k in range(4):   # snack rack against the wall
+        g.box('shelf_board', board, (WX + 0.3, 3.3, 0.2 + k * 0.45), (0.5, 1.2, 0.04))
+    g.box('shelf_frame', frame, (WX + 0.06, 3.3, 0.9), (0.05, 1.2, 1.8))
+    rr16 = random.Random(16)
+    for k in range(3):
+        y = 2.8
+        while y < 3.8:
+            c = rr16.randrange(len(pm)); h = rr16.uniform(0.18, 0.34); w = rr16.uniform(0.14, 0.24)
+            g.box(f'prod{c}', pm[c], (WX + 0.3, y, 0.22 + k * 0.45 + h / 2), (0.22, w, h)); y += w + 0.03
     px, py = -4.0, 2.6    # promo pyramid of cans + sign
     for lvl in range(5):
         for i in range(5 - lvl):
@@ -263,6 +283,13 @@ def build(dark=False, seed=9, products=True):
     for wx in (-0.85, 0.85):
         for wy in (-1.4, 1.4): g.cyl('tire', T('tire', (0.1, 0.1, 0.12)), (cx_ + wx, cy_ + wy, 0.32), 0.32, 0.22, segs=12, axis='X')
     objs = g.emit(room, 'set_')
+    for k in ('glass', 'door_glass'):   # v16: glass must stay its own object with no inverted-hull outline,
+        if k in objs: objs[k]['no_outline'] = True   # else the hull's back face is a dark slab right behind the pane
+    pg = Geo(); pud = E('puddle_glow', (1.0, 0.55, 0.2), 1.1); rp = random.Random(21)   # v16b: wet asphalt: orange sodium glints
+    for _ in range(40):
+        pg.box('puddle', pud, (rp.uniform(-11, -1), rp.uniform(-7.5, -1.9), -0.004), (rp.uniform(0.3, 1.6), rp.uniform(0.04, 0.18), 0.004))
+    pg.emit(room, 'set_')
+    lamps_out.append((-6.8, -4.5, 4.2))   # v16b: a closer sodium pool right outside the doors
     for (lx, ly, lz) in lamps_out:
         ld = bpy.data.lights.new('sodium', 'POINT'); ld.color = (1.0, 0.6, 0.25); ld.energy = 900; ld.shadow_soft_size = 0.4
         lo = bpy.data.objects.new('sodium', ld); lo.location = (lx, ly, lz); room.objects.link(lo)
@@ -290,6 +317,8 @@ def build(dark=False, seed=9, products=True):
         lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, STORE_D - 1.3, 1.3); lo.rotation_euler = (math.radians(90), 0, 0); room.objects.link(lo); glows.append(lo)
     ld = bpy.data.lights.new('exit_glow', 'POINT'); ld.color = (0.15, 1.0, 0.45); ld.shadow_soft_size = 0.3
     lo = bpy.data.objects.new('exit_glow', ld); lo.location = (10.0, STORE_D - 0.6, 2.6); room.objects.link(lo); glows.append(lo)
+    ld = bpy.data.lights.new('exit_glow_w', 'POINT'); ld.color = (0.15, 1.0, 0.45); ld.shadow_soft_size = 0.3   # v16: west fire exit
+    lo = bpy.data.objects.new('exit_glow_w', ld); lo.location = (-STORE_W / 2 + 0.6, 1.9, 2.5); room.objects.link(lo); glows.append(lo)
     ld = bpy.data.lights.new('street_light', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 16; ld.size_y = 2.0; ld.color = (0.45, 0.6, 1.0); ld.shadow_soft_size = 0
     lo = bpy.data.objects.new('street_light', ld); lo.location = (-2, -2.5, 2.0); lo.rotation_euler = (math.radians(-98), 0, 0); room.objects.link(lo); glows.append(lo)  # aimed slightly DOWN through the glass: floor streaks, no ceiling blob
     sd = bpy.data.lights.new('fill_sun', 'SUN'); sd.angle = math.radians(3)
@@ -342,6 +371,14 @@ def build(dark=False, seed=9, products=True):
             cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.size = 0.2; cu.extrude = 0.004
             t = bpy.data.objects.new(cu.name, cu); t.location = (x, yy, 3.1); t.rotation_euler = (math.pi / 2, 0, rz)
             cu.materials.append(white); room.objects.link(t)
+    cu = bpy.data.curves.new('dir_aisle9', 'FONT'); cu.body = 'AISLE 9  \u2192'   # v16: directory box on the west wall
+    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.size = 0.16; cu.extrude = 0.003
+    t = bpy.data.objects.new('dir_aisle9', cu); t.location = (-STORE_W / 2 + 0.21, 0.95, 2.55); t.rotation_euler = (math.pi / 2, 0, math.pi / 2)
+    cu.materials.append(T('dir_text', (0.05, 0.08, 0.12))); room.objects.link(t)
+    cu = bpy.data.curves.new('exit_text_w', 'FONT'); cu.body = 'EXIT'   # v16b
+    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.size = 0.17; cu.extrude = 0.003
+    t = bpy.data.objects.new('exit_text_w', cu); t.location = (-STORE_W / 2 + 0.24, 1.9, 2.6); t.rotation_euler = (math.pi / 2, 0, math.pi / 2)
+    cu.materials.append(E('exit_white', (1.0, 1.0, 1.0), 1.5)); room.objects.link(t)
     _STATE['wet_floor'] = wf
     _STATE.update(lamps=lamps, nights=nights, glows=glows, sun=sun, panel=bpy.data.materials['light_panel'])
     set_light_state('dim' if dark else 'normal')
@@ -361,7 +398,7 @@ LIGHTS = {  # area lamp W, lamp colour, panel emission, night fill W, sun, (frid
 def set_light_state(state, frame=None):
     e, col, pe, nw, sw, (fw, xw, stw) = LIGHTS[state]
     for G in _STATE.get('glows', []):
-        G.data.energy = fw if G.name.startswith('fridge') else (xw if G.name == 'exit_glow' else stw)
+        G.data.energy = fw if G.name.startswith('fridge') else (xw if G.name.startswith('exit_glow') else stw)
         if frame is not None: G.data.keyframe_insert('energy', frame=frame)
     for L in _STATE['lamps']:
         L.data.energy = e; L.data.color = col

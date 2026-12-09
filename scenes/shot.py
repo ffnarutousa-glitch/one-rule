@@ -143,12 +143,6 @@ def cam_at(t):
                     w = (t - a[0]) / max(1e-6, b[0] - a[0]); w = w * w * (3 - 2 * w)
                     c = Vector(a[1]).lerp(Vector(b[1]), w); look = Vector(a[2]).lerp(Vector(b[2]), w); break
     return c, look
-# door glass: no self-emission so the parking lot shows through (override until set fixes it)
-_dg = bpy.data.materials.get('door_glass')
-if _dg and _dg.use_nodes:
-    for _n in _dg.node_tree.nodes:
-        if 'Emission Strength' in _n.inputs: _n.inputs['Emission Strength'].default_value = 0.0
-        elif _n.type == 'EMISSION': _n.inputs['Strength'].default_value = 0.0
 # rain costs ~10x render time: remove it (before static meshes are joined) unless the shot asks for rain: true
 if os.environ.get('NORAIN') == '1' or not shot.get('rain', False):
     for _o in [o for o in bpy.data.objects if o.name.startswith('rain')]: bpy.data.objects.remove(_o, do_unlink=True)
