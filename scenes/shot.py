@@ -9,7 +9,7 @@ ypath, sid, f0, f1, outdir = a[0], a[1], int(a[2]), int(a[3]), a[4]
 RFPS = int(os.environ.get('RFPS', 15))
 S = yaml.safe_load(open(ypath)); shot = next(s for s in S['shots'] if s['id'] == sid)
 light = shot.get('light', 'normal'); dark = light == 'blackout'
-import toon; toon.SHADOW = 0.05 if dark else 0.45
+import toon; toon.SHADOW = 0.05 if dark else float(os.environ.get("SHADOW", 0.25))   # Mohsen/Sina #691: deeper toon shadow band
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples = int(os.environ.get('SAMPLES', 16))
