@@ -241,7 +241,7 @@ def build(dark=False, seed=9, products=True):
     g.box('exit_sign_w', E('exit_green_w', (0.02, 0.45, 0.12), 0.9), (WX + 0.08, 1.9, 2.6), (0.1, 0.7, 0.25))   # v16b: dark green box, white EXIT text on it
     g.box('red', T('red', (0.9, 0.22, 0.27)), (WX + 0.06, 0.75, 1.45), (0.06, 0.14, 0.18))   # fire alarm pull
     g.box('alarm_led', E('alarm_red', (1.0, 0.08, 0.05), 6.0), (WX + 0.1, 0.75, 1.62), (0.03, 0.04, 0.04))
-    g.box('dir_box', E('dir_box', (0.55, 0.85, 0.95), 0.35), (WX + 0.06, 0.95, 2.55), (0.08, 0.9, 0.32))
+    g.box('dir_box', E('dir_box', (0.55, 0.85, 0.95), 0.2), (WX + 0.06, 0.95, 2.55), (0.08, 0.9, 0.32))
     for k in range(4):   # snack rack against the wall
         g.box('shelf_board', board, (WX + 0.3, 3.3, 0.2 + k * 0.45), (0.5, 1.2, 0.04))
     g.box('shelf_frame', frame, (WX + 0.06, 3.3, 0.9), (0.05, 1.2, 1.8))
@@ -304,7 +304,7 @@ def build(dark=False, seed=9, products=True):
     for x in (-6, -2, 2, 6):
         for y in (2.5, 5.5, 8.5, 11.5):
             ld = bpy.data.lights.new(f'lamp_{x}_{y}', 'AREA'); ld.shape = 'RECTANGLE'; ld.size = 0.5; ld.size_y = 2.2
-            ld.use_shadow = False   # toon look: ceiling lamps light without (noisy) soft shadows; the sun gives crisp contact shadows
+            ld.use_shadow = True; ld.shadow_soft_size = 0.25   # v17: shelves/characters cast real pools of shadow (was off = flat)
             lo = bpy.data.objects.new(ld.name, ld); lo.location = (x, y, CEIL - 0.15); room.objects.link(lo); lamps.append(lo)
     nights = []
     for i, (x, y) in enumerate(((-2, 13.0), (-6.5, 1.5), (6, 9.0))):
@@ -389,7 +389,7 @@ def build(dark=False, seed=9, products=True):
 
 # 3 AM fluorescent: slightly cold and green. Blackout = dark but readable: fridges, EXIT and the street light keep silhouettes.
 LIGHTS = {  # area lamp W, lamp colour, panel emission, night fill W, sun, (fridge glow W, exit W, street W)
-    'normal': (100, (0.86, 1.0, 0.9), 6.0, 0, 0.45, (60, 15, 150)),   # fill cut ~40% so key/rim/shadows read
+    'normal': (130, (0.86, 1.0, 0.9), 6.0, 0, 0.2, (60, 15, 150)),   # v17: brighter pools, sun fill halved -> contrast
     'dim': (45, (0.95, 0.9, 0.7), 1.5, 25, 0.25, (160, 60, 250)),
     'blackout': (0, (1, 1, 1), 0.0, 20, 0.0, (380, 160, 420)),
     'red_alarm': (120, (1.0, 0.12, 0.1), 0.8, 0, 0.0, (60, 30, 150)),
@@ -401,7 +401,9 @@ def set_light_state(state, frame=None):
         G.data.energy = fw if G.name.startswith('fridge') else (xw if G.name.startswith('exit_glow') else stw)
         if frame is not None: G.data.keyframe_insert('energy', frame=frame)
     for L in _STATE['lamps']:
-        L.data.energy = e; L.data.color = col
+        # v17 '3 AM energy saving': in normal/dim every other lamp runs at 30% -> pools of light and dark gaps, not a flat box
+        half = state in ('normal', 'dim') and (int(round((L.location.x + 6) / 4)) + int(round((L.location.y - 2.5) / 3))) % 2 == 1
+        L.data.energy = e * (0.3 if half else 1.0); L.data.color = col
         if frame is not None: L.data.keyframe_insert('energy', frame=frame); L.data.keyframe_insert('color', frame=frame)
     for N in _STATE['nights']:
         N.data.energy = nw
@@ -553,13 +555,44 @@ def set_mood(shot, cam, chars=None, f0=None, f1=None, post=True):
         if ob is None: continue
         if light == 'blackout' and name == 'cashier': continue   # DORIS stays a shape in the dark (only her lenses catch light)
         add_rim(ob, cam, color=col, power=power, name=f'rim_{name}')
-        if light in ('normal', 'dim', 'flicker'): add_key(ob, cam, name=f'key_{name}')
+        near_glass = ob.location.y < 1.6   # v17c: at the glass front (s05 VINCE): face half-dark, cold light from outside
+        if light in ('normal', 'dim', 'flicker'):
+            kw = {'power': 280.0, 'color': (0.85, 0.92, 1.0)} if shot.get('mood') == 'uneasy' else ({'power': 160.0} if near_glass else {})
+            add_key(ob, cam, name=f'key_{name}', **kw)
+        if near_glass and light != 'blackout':
+            head = Vector((ob.location.x, ob.location.y, 1.6))
+            ld = bpy.data.lights.new(f'glass_rim_{name}', 'SPOT'); ld.energy = 900.0; ld.color = (0.35, 0.6, 1.0)
+            ld.spot_size = math.radians(30); ld.spot_blend = 0.5; ld.shadow_soft_size = 0.1
+            lo = bpy.data.objects.new(ld.name, ld); bpy.context.scene.collection.objects.link(lo)
+            lo.location = (ob.location.x, -1.4, 2.3); lo.rotation_euler = (head - Vector(lo.location)).to_track_quat('-Z', 'Y').to_euler()
+    if shot.get('mood') == 'uneasy': uneasy_grade(chars)
     if f0 is not None and f1 is not None:
         if light in ('normal', 'dim') and f1 - f0 > 20: aisle9_flicker(f0, f1, seed=hash(shot.get('id', '')) % 997)
         if light == 'flicker': blackout_cascade(f0 + (f1 - f0) // 3, f1)
     if kind in ('wide', 'overhead') or light == 'blackout': add_haze(0.012 if light != 'blackout' else 0.006, color=(0.6, 0.75, 0.9) if light != 'blackout' else (0.3, 0.6, 0.8))
     if post: add_post(bpy.context.scene, bloom=0.7 if light == 'blackout' else 0.5, vignette=0.45 if light == 'blackout' else 0.3)
 
+
+def _grade_mat(m, sat=0.7, val=0.7):
+    """Scale saturation/value of every colour socket in a material (keeps hue)."""
+    import colorsys
+    if not m or not m.use_nodes: return
+    for n in m.node_tree.nodes:
+        if n.type == 'EMISSION': continue
+        for i in n.inputs:
+            if i.type == 'RGBA' and not i.is_linked:
+                r, g, b, a = i.default_value; h, l, sv = colorsys.rgb_to_hsv(r, g, b)
+                i.default_value = (*colorsys.hsv_to_rgb(h, sv * sat, l * val), a)
+
+def uneasy_grade(chars=None):
+    """v17 mood 'uneasy' (yaml: mood: uneasy, e.g. s06 DORIS): the store behind the speaker goes ~30% darker and
+    less saturated, lamps behind her drop to half, so the face is the brightest, warmest thing in frame."""
+    for m in bpy.data.materials:
+        if m.name.startswith(('prod', 'endcap', 'red', 'pennant', 'price_rail', 'label', 'shelf_board', 'trim')): _grade_mat(m, 0.65, 0.7)
+    ys = [o.location.y for o in (chars or {}).values() if o is not None]
+    yc = max(ys) if ys else 3.0
+    for L in _STATE.get('lamps', []):
+        if L.location.y > yc + 0.5: L.data.energy *= 0.5
 
 def set_rain(f0, f1, speed=9.0):
     """Rain streaks fall continuously outside (cycled every ~0.7 s); call once per shot with its frame range."""
