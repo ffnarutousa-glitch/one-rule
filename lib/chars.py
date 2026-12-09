@@ -1,4 +1,4 @@
-# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.7 (push_talk lowers the near arm; VINCE back details; animate: push/push_talk, torso shares big head turns, loud VINCE suit)
+# Characters + props for ONE RULE / AISLE 9 (Blender 4.2, toon).  Owner: King.  v7.8 (living arms: talk gestures + stock shelf work, DORIS mouth gain; push_talk lowers the near arm; VINCE back details; animate: push/push_talk, torso shares big head turns, loud VINCE suit)
 # animate(root, t, mouth=0, walk=0, look=0, state='idle'): call every frame. breath, auto-blink, mouth 0..1,
 #   walk = gait phase 0..1 (0 = neutral), look = head turn in degrees on top of the pose, state: idle|talk|walk|run|scared|still
 # make_char(who, pose='stand', face='neutral', loc=(0,0,0), rot=0, dark=False) -> root Empty
@@ -215,7 +215,8 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         for e in (-1, 1): _sph(up, (hx + e * 0.03, hy - 0.08, hz - hip + 0.02), 0.025, rab, (1, 1, 3), 'ear')
     # v7: remember what animate() needs (object names + rest values)
     root['k_up'] = up.name; root['k_head'] = hd.name; root['k_upz'] = up.location.z; root['k_uprx'] = up.rotation_euler.x; root['k_uprz'] = up.rotation_euler.z; root['k_turn'] = hd.rotation_euler.z
-    root['k_who'] = who
+    root['k_who'] = who; root['k_pose'] = pose
+    root['k_mgain'] = 1.6 if who == 'cashier' else 1.0   # DORIS's calm mouth is tiny: open it more per audio unit
     root['k_blink'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('eye', 'pupil', 'shine', 'lid'))
     root['k_mouth'] = ','.join(c.name for c in hd.children if c.name.split('.')[0] in ('mouth', 'tongue'))
     root['k_legs'] = ','.join(c.name for c in root.children if '_hipJ' in c.name)
@@ -245,7 +246,7 @@ def animate(root, t, mouth=0.0, walk=0.0, look=0.0, state='idle'):
     if not up or not hd: return
     if state == 'frozen': state = 'still'   # Nima's yaml name for 'does not even blink'
     seed = sum(map(ord, root.name))
-    mouth = max(0.0, min(1.0, float(mouth)))
+    mouth = max(0.0, min(1.0, float(mouth) * root.get('k_mgain', 1.0)))
     # breathing (scared = fast + shallow, still = almost nothing; DORIS never breaks the rule)
     rate, amp = {'scared': (1.6, 0.012), 'run': (2.2, 0.018), 'still': (0.25, 0.003)}.get(state, (0.3, 0.008))
     gait = walk > 1e-4 or state in ('walk', 'run')
@@ -280,7 +281,18 @@ def animate(root, t, mouth=0.0, walk=0.0, look=0.0, state='idle'):
             j.rotation_euler.z = (R(8) if i == 0 else -R(8))
         else:
             j.rotation_euler.z = 0.0
-            j.rotation_euler.x = -0.7 * swing * math.sin(ph + i * math.pi) if gait else (R(2) * math.sin(0.9 * t + i) if state != 'still' else 0.0)
+            if gait: j.rotation_euler.x = -0.7 * swing * math.sin(ph + i * math.pi); continue
+            if state == 'still': j.rotation_euler.x = 0.0; continue
+            a = R(2) * math.sin(0.9 * t + i); zz = 0.0
+            # v7.8 no mannequin arms: talking = small hand gestures that follow the voice, never two arms in sync
+            if state == 'talk':
+                a += -R(9) * mouth * (1.0 if i == 1 else 0.45) + R(4) * math.sin(2.3 * t + 1.7 * i + seed)
+                zz += R(4) * math.sin(1.3 * t + i)
+            # 'stock' pose: the raised hand keeps working the shelf (reach in, set the can, pull back ~every 1.4 s)
+            if root.get('k_pose') == 'stock' and i == 1:
+                c = math.sin(math.pi * ((t + seed * 0.1) % 1.4) / 1.4) ** 2
+                a += -R(12) * c; zz += R(7) * math.sin(2 * math.pi * t / 1.4)
+            j.rotation_euler.x = a; j.rotation_euler.z = zz
     # blink (not for state 'still')
     b = 0.0 if state == 'still' else _blink_amt(t, seed)
     for n in filter(None, root.get('k_blink', '').split(',')):
