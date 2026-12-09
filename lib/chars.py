@@ -155,8 +155,13 @@ def make_char(who, pose='stand', face='neutral', loc=(0, 0, 0), rot=0, dark=Fals
         for e in (-1, 1): _limb(up, (e * 0.06, -0.2, 0.66), (e * 0.07, -0.25, 0.45), 0.012, _m('string', (0.95, 0.95, 0.92), dark), 'string')
     if pose == 'stock':  # RED holding a can up to the shelf
         hx, hy, hz = P['arms'][1]
-        _cyl(up, (hx, hy - 0.05, hz - hip + 0.05), 0.045, 0.12, _m('can', (0.85, 0.2, 0.18), dark), name='can')
-        _cyl(up, (hx, hy - 0.05, hz - hip + 0.05), 0.047, 0.05, _m('can_label', (0.97, 0.9, 0.6), dark), name='can_label')
+        _cyl(up, (hx, hy - 0.05, hz - hip + 0.05), 0.055, 0.14, _m('can', (0.85, 0.2, 0.18), dark), name='can')
+        _cyl(up, (hx, hy - 0.05, hz - hip + 0.05), 0.057, 0.06, _m('can_label', (0.97, 0.9, 0.6), dark), name='can_label')
+        # v7.8b the can rides with the hand (it used to stay frozen in the air when the arm animated)
+        sj = bpy.data.objects.get(f'{root.name}_shJ1')
+        if sj:
+            for c in [c for c in up.children if c.name.split('.')[0] in ('can', 'can_label')]:
+                c.parent = sj; c.location = (c.location[0] - sj.location[0], c.location[1] - sj.location[1], c.location[2] - sj.location[2])
     # head group (turnable)
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=(0, 0, 0)); hd = bpy.context.object; hd.name = root.name + '_head'
     hd.parent = up; hd.location = (0, 0, 0.98); hd.rotation_euler = (0, 0, R(P['turn']))
